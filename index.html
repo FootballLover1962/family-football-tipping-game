@@ -229,7 +229,43 @@ item.addEventListener("click", () => {
     $("leagueList").appendChild(item);
   });
 }
+async function openLeague(leagueId) {
+  const { data: league, error } = await client
+    .from("leagues")
+    .select("id, name, league_type, is_private, virtual_entry_eur")
+    .eq("id", leagueId)
+    .single();
 
+  if (error) {
+    alert("Could not open league: " + error.message);
+    return;
+  }
+
+  const role = league
+    ? "League loaded successfully."
+    : "League not found.";
+
+  $("leagueList").replaceChildren();
+
+  const heading = document.createElement("h2");
+  heading.textContent = league.name;
+
+  const details = document.createElement("p");
+  details.textContent =
+    (league.league_type === "season" ? "Full season" : "Matchday") +
+    " · " +
+    (league.is_private ? "Private" : "Public") +
+    " · Virtual amount: €" + league.virtual_entry_eur;
+
+  const message = document.createElement("p");
+  message.textContent = role;
+
+  const back = document.createElement("button");
+  back.textContent = "Back to leagues";
+  back.addEventListener("click", loadLeagues);
+
+  $("leagueList").append(heading, details, message, back);
+}
 
   $("signupButton").addEventListener("click", async () => {
     const email = $("email").value.trim();
