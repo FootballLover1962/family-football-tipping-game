@@ -205,6 +205,10 @@ async function loadLeagues() {
   (leagues || []).forEach(league => {
     const item = document.createElement("div");
     item.className = "league";
+    item.style.cursor = "pointer";
+item.addEventListener("click", () => {
+  openLeague(league.id);
+});
 
     const name = document.createElement("strong");
     name.textContent = league.name;
