@@ -306,17 +306,14 @@ button.disabled = true;
 showMessage("Creating your league...");
 
 try {
-  const { data: league, error: leagueError } = await client
-    .from("leagues")
-    .insert({
-      name,
-      league_type: $("leagueType").value,
-      is_private: $("leaguePrivate").value === "true",
-      virtual_entry_eur: Number($("entryAmount").value)
-    })
-    .select()
-    .single();
-
+  const { error: leagueError } = await client
+  .from("leagues")
+  .insert({
+    name,
+    league_type: $("leagueType").value,
+    is_private: $("leaguePrivate").value === "true",
+    virtual_entry_eur: Number($("entryAmount").value)
+  });
   if (leagueError) throw leagueError;
 
       
