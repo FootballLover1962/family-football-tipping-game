@@ -301,7 +301,9 @@
       showLogin();
       return;
     }
-
+    
+    showMessage("Signed-in user ID: " + user.id);
+    return;
     const button = $("createLeagueButton");
     button.disabled = true;
     showMessage("Creating your league...");
