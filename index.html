@@ -305,6 +305,8 @@
     const button = $("createLeagueButton");
     button.disabled = true;
     showMessage("Creating your league...");
+    console.log("Logged-in user:", user);
+    console.log("User ID:", user?.id);
 
     try {
       const { data: league, error: leagueError } = await client
