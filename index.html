@@ -322,7 +322,7 @@
           league_type: $("leagueType").value,
           is_private: $("leaguePrivate").value === "true",
           virtual_entry_eur: Number($("entryAmount").value),
-          creator_id: user.id
+          creator_id: (await client.auth.getUser()).data.user.id
         })
         .select()
         .single();
