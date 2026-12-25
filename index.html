@@ -301,7 +301,15 @@
       showLogin();
       return;
     }
-    
+    const { data: authCheck, error: authCheckError } =
+    await client.rpc("debug_auth_uid");
+
+    showMessage(
+    "App user: " + user.id +
+    " | Database user: " + (authCheck || "NULL") +
+    " | Error: " + (authCheckError?.message || "none")
+    );
+    return;
     const button = $("createLeagueButton");
     button.disabled = true;
     showMessage("Creating your league...");
