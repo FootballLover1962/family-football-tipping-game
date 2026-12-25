@@ -257,7 +257,14 @@ const isAdmin = membership.role === "admin";
 console.log("League role:", membership.role);
   const heading = document.createElement("h2");
   heading.textContent = league.name;
-
+if (isAdmin) {
+  const editButton = document.createElement("button");
+  editButton.textContent = "Edit League";
+  editButton.addEventListener("click", () => {
+    editLeague(league);
+  });
+  $("leagueList").appendChild(editButton);
+}
   const details = document.createElement("p");
   details.textContent =
     (league.league_type === "season" ? "Full season" : "Matchday") +
@@ -275,6 +282,30 @@ console.log("League role:", membership.role);
   $("leagueList").append(heading, details, message, back);
 }
 
+async function editLeague(league) {
+  const newName = prompt("Enter the new league name:", league.name);
+
+  if (newName === null) return;
+
+  if (!newName.trim()) {
+    alert("League name cannot be empty.");
+    return;
+  }
+
+  const { error } = await client
+    .from("leagues")
+    .update({ name: newName.trim() })
+    .eq("id", league.id);
+
+  if (error) {
+    alert("Could not update league: " + error.message);
+    return;
+  }
+
+  alert("League name updated!");
+  await openLeague(league.id);
+}
+  
   $("signupButton").addEventListener("click", async () => {
     const email = $("email").value.trim();
     const password = $("password").value;
