@@ -241,10 +241,18 @@ async function openLeague(leagueId) {
     return;
   }
 
-  const role = league
-    ? "League loaded successfully."
-    : "League not found.";
+  const { data: membership, error: membershipError } = await client
+  .from("league_members")
+  .select("role")
+  .eq("league_id", leagueId)
+  .single();
 
+if (membershipError) {
+  alert("Could not check your role: " + membershipError.message);
+  return;
+}
+
+const isAdmin = membership.role === "admin";
   $("leagueList").replaceChildren();
 
   const heading = document.createElement("h2");
@@ -258,7 +266,7 @@ async function openLeague(leagueId) {
     " · Virtual amount: €" + league.virtual_entry_eur;
 
   const message = document.createElement("p");
-  message.textContent = role;
+  message.textContent = isAdmin ? "ADMIN" : "MEMBER";
 
   const back = document.createElement("button");
   back.textContent = "Back to leagues";
