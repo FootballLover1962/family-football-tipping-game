@@ -177,9 +177,17 @@ async function loadLeagues() {
     return;
   }
 
+  $("leagueList").replaceChildren();
+
+  const privateLeagueButton = document.createElement("button");
+  privateLeagueButton.textContent = "Join a Private League";
+  privateLeagueButton.addEventListener("click", requestPrivateLeague);
+  $("leagueList").appendChild(privateLeagueButton);
+
   if (!memberships || memberships.length === 0) {
-    $("leagueList").textContent =
-      "You haven't joined any leagues yet.";
+    const message = document.createElement("p");
+    message.textContent = "You haven't joined any leagues yet.";
+    $("leagueList").appendChild(message);
     return;
   }
 
@@ -200,15 +208,14 @@ async function loadLeagues() {
     return;
   }
 
-  $("leagueList").replaceChildren();
-
   (leagues || []).forEach(league => {
     const item = document.createElement("div");
     item.className = "league";
     item.style.cursor = "pointer";
-item.addEventListener("click", () => {
-  openLeague(league.id);
-});
+
+    item.addEventListener("click", () => {
+      openLeague(league.id);
+    });
 
     const name = document.createElement("strong");
     name.textContent = league.name;
