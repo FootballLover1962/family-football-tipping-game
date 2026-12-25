@@ -162,60 +162,70 @@
     $("dashboard").classList.add("hidden");
   }
 
-  async function loadLeagues() {
-    $("leagueList").textContent = "Loading leagues...";
+  
+async function loadLeagues() {
+  $("leagueList").textContent = "Loading leagues...";
 
-    const { data: memberships, error } = await client
-      .from("league_members")
-      .select("league_id, role")
-      .order("joined_at", { ascending: false });
+  const { data: memberships, error } = await client
+    .from("league_members")
+    .select("league_id, role")
+    .order("joined_at", { ascending: false });
 
-    if (error) {
-      $("leagueList").textContent =
-        "Could not load leagues: " + error.message;
-      return;
-    }
-
-    if (!memberships || memberships.length === 0) {
-      $("leagueList").textContent =
-        "You haven't joined any leagues yet.";
-      return;
-    }
-
-    const ids = memberships.map(item => item.league_id);
-
-    const { data: leagues, error: leagueError } = await client
-      .from("leagues")
-      .select("id, name, league_type, is_private, virtual_entry_eur")
-      .in("id", ids);
-
-    if (leagueError) {
-      $("leagueList").textContent =
-        "Could not load league details: " + leagueError.message;
-      return;
-    }
-
-    $("leagueList").replaceChildren();
-
-    (leagues || []).forEach(league => {
-      const item = document.createElement("div");
-      item.className = "league";
-
-      const name = document.createElement("strong");
-      name.textContent = league.name;
-
-      const details = document.createElement("p");
-      details.className = "muted";
-      details.textContent =
-        (league.league_type === "season" ? "Full season" : "Matchday") +
-        " · " +
-        (league.is_private ? "Private" : "Public") +
-        " · Virtual amount: €" + league.virtual_entry_eur;
-
-      item.append(name, details);
-      $("leagueList").appendChild(item);
-    });
+  if (error) {
+    $("leagueList").textContent =
+      "Could not load leagues: " + error.message;
+    return;
   }
+
+  if (!memberships || memberships.length === 0) {
+    $("leagueList").textContent =
+      "You haven't joined any leagues yet.";
+    return;
+  }
+
+  const roleByLeague = new Map(
+    memberships.map(item => [item.league_id, item.role])
+  );
+
+  const ids = memberships.map(item => item.league_id);
+
+  const { data: leagues, error: leagueError } = await client
+    .from("leagues")
+    .select("id, name, league_type, is_private, virtual_entry_eur")
+    .in("id", ids);
+
+  if (leagueError) {
+    $("leagueList").textContent =
+      "Could not load league details: " + leagueError.message;
+    return;
+  }
+
+  $("leagueList").replaceChildren();
+
+  (leagues || []).forEach(league => {
+    const item = document.createElement("div");
+    item.className = "league";
+
+    const name = document.createElement("strong");
+    name.textContent = league.name;
+
+    const role = document.createElement("span");
+    role.textContent =
+      roleByLeague.get(league.id) === "admin" ? " · ADMIN" : " · MEMBER";
+
+    const details = document.createElement("p");
+    details.className = "muted";
+    details.textContent =
+      (league.league_type === "season" ? "Full season" : "Matchday") +
+      " · " +
+      (league.is_private ? "Private" : "Public") +
+      " · Virtual amount: €" + league.virtual_entry_eur;
+
+    item.append(name, role, details);
+    $("leagueList").appendChild(item);
+  });
+}
+
 
   $("signupButton").addEventListener("click", async () => {
     const email = $("email").value.trim();
