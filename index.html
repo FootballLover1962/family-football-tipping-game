@@ -248,12 +248,20 @@ async function openLeague(leagueId) {
     return;
   }
 
-  const { data: membership, error: membershipError } = await client
+  const { data: authData } = await client.auth.getUser();
+const currentUser = authData.user;
+
+if (!currentUser) {
+  alert("Please log in again.");
+  return;
+}
+
+const { data: membership, error: membershipError } = await client
   .from("league_members")
   .select("role")
   .eq("league_id", leagueId)
+  .eq("user_id", currentUser.id)
   .single();
-
 if (membershipError) {
   alert("Could not check your role: " + membershipError.message);
   return;
