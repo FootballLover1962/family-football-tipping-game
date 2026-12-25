@@ -285,8 +285,85 @@ if (isAdmin) {
   const back = document.createElement("button");
   back.textContent = "Back to leagues";
   back.addEventListener("click", loadLeagues);
-
   $("leagueList").append(heading, details, message, back);
+  if (isAdmin && league.is_private) {
+  const requestsHeading = document.createElement("h3");
+  requestsHeading.textContent = "Pending Join Requests";
+  $("leagueList").appendChild(requestsHeading);
+
+  const { data: requests, error: requestsError } = await client
+    .from("league_join_requests")
+    .select("id, user_id, requested_at")
+    .eq("league_id", leagueId)
+    .eq("status", "pending")
+    .order("requested_at", { ascending: true });
+
+  if (requestsError) {
+    alert("Could not load join requests: " + requestsError.message);
+  } else if (!requests || requests.length === 0) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.textContent = "No pending requests.";
+    $("leagueList").appendChild(emptyMessage);
+  } else {
+    const userIds = [...new Set(requests.map(request => request.user_id))];
+
+    const { data: profiles, error: profilesError } = await client
+      .from("profiles")
+      .select("id, display_name")
+      .in("id", userIds);
+
+    if (profilesError) {
+      alert("Could not load requester names: " + profilesError.message);
+    } else {
+      const names = new Map(
+        (profiles || []).map(profile => [profile.id, profile.display_name])
+      );
+
+      requests.forEach(request => {
+        const item = document.createElement("div");
+        const requester = document.createElement("span");
+        requester.textContent = names.get(request.user_id) || "Family member";
+
+        const approve = document.createElement("button");
+        approve.textContent = "Approve";
+        approve.addEventListener("click", async () => {
+          const { error } = await client.rpc(
+            "approve_league_join_request",
+            { p_request_id: request.id }
+          );
+
+          if (error) {
+            alert("Could not approve request: " + error.message);
+            return;
+          }
+
+          alert("Member approved!");
+          await openLeague(leagueId);
+        });
+
+        const reject = document.createElement("button");
+        reject.textContent = "Reject";
+        reject.addEventListener("click", async () => {
+          const { error } = await client.rpc(
+            "reject_league_join_request",
+            { p_request_id: request.id }
+          );
+
+          if (error) {
+            alert("Could not reject request: " + error.message);
+            return;
+          }
+
+          alert("Request rejected.");
+          await openLeague(leagueId);
+        });
+
+        item.append(requester, approve, reject);
+        $("leagueList").appendChild(item);
+      });
+    }
+  }
+  }
 }
 
 async function editLeague(league) {
