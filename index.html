@@ -322,20 +322,9 @@
 
       if (leagueError) throw leagueError;
 
-      const { error: memberError } = await client
-        .from("league_members")
-        .insert({
-          league_id: league.id,
-          user_id: user.id,
-          role: "admin"
-        });
-
-      if (memberError) {
-        throw new Error(
-          "League was created, but admin membership failed: " +
-          memberError.message
-        );
-      }
+      
+  
+  
 
       $("leagueName").value = "";
       showMessage("League created! You are its admin.");
