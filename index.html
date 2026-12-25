@@ -309,7 +309,6 @@
     " | Database user: " + (authCheck || "NULL") +
     " | Error: " + (authCheckError?.message || "none")
     );
-    return;
     const button = $("createLeagueButton");
     button.disabled = true;
     showMessage("Creating your league...");
