@@ -254,7 +254,7 @@ if (membershipError) {
 
 const isAdmin = membership.role === "admin";
   $("leagueList").replaceChildren();
-
+console.log("League role:", membership.role);
   const heading = document.createElement("h2");
   heading.textContent = league.name;
 
