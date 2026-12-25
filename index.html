@@ -283,8 +283,7 @@ if (isAdmin) {
 }
 
 async function editLeague(league) {
-  const newName = prompt("Enter the new league name:", league.name);
-
+  const newName = prompt("League name:", league.name);
   if (newName === null) return;
 
   if (!newName.trim()) {
@@ -292,9 +291,49 @@ async function editLeague(league) {
     return;
   }
 
+  const newType = prompt(
+    "League type: season or matchday",
+    league.league_type
+  );
+  if (newType === null) return;
+
+  if (!["season", "matchday"].includes(newType.trim().toLowerCase())) {
+    alert("Enter season or matchday.");
+    return;
+  }
+
+  const newVisibility = prompt(
+    "Visibility: public or private",
+    league.is_private ? "private" : "public"
+  );
+  if (newVisibility === null) return;
+
+  if (!["public", "private"].includes(newVisibility.trim().toLowerCase())) {
+    alert("Enter public or private.");
+    return;
+  }
+
+  const newAmount = prompt(
+    "Virtual amount (€0–30):",
+    league.virtual_entry_eur
+  );
+  if (newAmount === null) return;
+
+  const amount = Number(newAmount);
+
+  if (!Number.isInteger(amount) || amount < 0 || amount > 30) {
+    alert("Enter a whole number from 0 to 30.");
+    return;
+  }
+
   const { error } = await client
     .from("leagues")
-    .update({ name: newName.trim() })
+    .update({
+      name: newName.trim(),
+      league_type: newType.trim().toLowerCase(),
+      is_private: newVisibility.trim().toLowerCase() === "private",
+      virtual_entry_eur: amount
+    })
     .eq("id", league.id);
 
   if (error) {
@@ -302,7 +341,7 @@ async function editLeague(league) {
     return;
   }
 
-  alert("League name updated!");
+  alert("League settings updated!");
   await openLeague(league.id);
 }
   
