@@ -344,7 +344,59 @@ async function editLeague(league) {
   alert("League settings updated!");
   await openLeague(league.id);
 }
-  
+async function requestPrivateLeague() {
+  const code = prompt("Enter your private league invitation code:");
+
+  if (code === null) return;
+
+  if (!code.trim()) {
+    alert("Please enter an invitation code.");
+    return;
+  }
+
+  const { data: leagues, error } = await client.rpc(
+    "find_private_league",
+    { p_invite_code: code.trim().toUpperCase() }
+  );
+
+  if (error) {
+    alert("Could not find league: " + error.message);
+    return;
+  }
+
+  if (!leagues || leagues.length === 0) {
+    alert("Invalid invitation code.");
+    return;
+  }
+
+  const league = leagues[0];
+
+  const { data: userData } = await client.auth.getUser();
+  const user = userData.user;
+
+  if (!user) {
+    alert("Please log in first.");
+    return;
+  }
+
+  const { error: requestError } = await client
+    .from("league_join_requests")
+    .insert({
+      league_id: league.id,
+      user_id: user.id
+    });
+
+  if (requestError) {
+    if (requestError.code === "23505") {
+      alert("You have already requested to join this league.");
+    } else {
+      alert("Could not send request: " + requestError.message);
+    }
+    return;
+  }
+
+  alert("Join request sent! The league admin must approve it.");
+}  
   $("signupButton").addEventListener("click", async () => {
     const email = $("email").value.trim();
     const password = $("password").value;
@@ -475,7 +527,6 @@ try {
       showLogin();
     }
   });
-
   client.auth.getSession().then(({ data }) => {
     if (data.session) {
       showDashboard(data.session);
