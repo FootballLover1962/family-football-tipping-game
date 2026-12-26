@@ -487,10 +487,11 @@ async function createLeague() {
   const { data, error } = await client
     .from("leagues")
     .insert({
-      name,
-      league_type: $("newLeagueType").value,
-      is_private: $("newLeaguePrivacy").value === "true"
-    })
+  name,
+  creator_id: user.id,
+  league_type: $("newLeagueType").value,
+  is_private: $("newLeaguePrivacy").value === "true"
+})
     .select()
     .single();
 
