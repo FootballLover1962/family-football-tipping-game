@@ -483,10 +483,13 @@ async function createLeague() {
     alert("Please enter a league name.");
     return;
   }
-  console.log("Creating league as:", user.id);
-
 const { data: sessionData } = await client.auth.getSession();
-console.log("Current session:", sessionData.session ? "Authenticated" : "Missing");
+
+alert(
+  "User ID: " + user.id +
+  "\nSession: " +
+  (sessionData.session ? "Authenticated" : "Missing")
+);
   const { data, error } = await client
     .from("leagues")
     .insert({
