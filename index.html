@@ -250,7 +250,8 @@ async function openLeague(leagueId) {
 
   const { data: authData } = await client.auth.getUser();
 const currentUser = authData.user;
-
+console.log("Current user ID:", currentUser.id);
+console.log("League ID:", leagueId);
 if (!currentUser) {
   alert("Please log in again.");
   return;
@@ -261,12 +262,15 @@ const { data: membership, error: membershipError } = await client
   .select("role")
   .eq("league_id", leagueId)
   .eq("user_id", currentUser.id)
-  .single();
+  .maybeSingle();
 if (membershipError) {
   alert("Could not check your role: " + membershipError.message);
   return;
 }
-
+if (!membership) {
+  alert("No membership found for user: " + currentUser.id);
+  return;
+}
 const isAdmin = membership.role === "admin";
   $("leagueList").replaceChildren();
 console.log("League role:", membership.role);
