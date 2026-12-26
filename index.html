@@ -735,18 +735,38 @@ try {
   const container = $("predictionFixtures");
   container.textContent = "Loading fixtures...";
 
-  const { data: fixtures, error } = await client
-    .from("fixtures")
-    .select("id, home_team, away_team, kickoff_at, status")
-    .eq("status", "scheduled")
-    .order("kickoff_at", { ascending: true });
+  let query = client
+  .from("fixtures")
+  .select("id, home_team, away_team, kickoff_at, status, matchday")
+  .eq("status", "scheduled");
 
+const selectedMatchday = $("predictionMatchday").value;
+
+if (selectedMatchday !== "all") {
+  query = query.eq("matchday", Number(selectedMatchday));
+}
+
+const { data: fixtures, error } = await query
+  .order("kickoff_at", { ascending: true });
   if (error) {
     container.textContent =
       "Could not load fixtures: " + error.message;
     return;
   }
+  const matchdaySelect = $("predictionMatchday");
 
+if (matchdaySelect.options.length === 1) {
+  const matchdays = [...new Set(
+    (fixtures || []).map(f => f.matchday)
+  )].sort((a, b) => a - b);
+
+  matchdays.forEach(day => {
+    const option = document.createElement("option");
+    option.value = day;
+    option.textContent = "Matchday " + day;
+    matchdaySelect.appendChild(option);
+  });
+}
   if (!fixtures || fixtures.length === 0) {
     container.textContent = "No upcoming fixtures found.";
     return;
@@ -879,7 +899,10 @@ try {
     Predict the score for each upcoming match.
     Predictions lock at kick-off.
   </p>
-
+  <label for="predictionMatchday">Choose Matchday</label>
+<select id="predictionMatchday" onchange="loadPredictions()">
+  <option value="all">All Matchdays</option>
+</select>
   <div id="predictionFixtures">
     Loading fixtures...
   </div>
