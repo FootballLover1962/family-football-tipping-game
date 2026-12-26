@@ -483,6 +483,14 @@ async function createLeague() {
     alert("Please enter a league name.");
     return;
   }
+  const { data: authCheck, error: authError } =
+  await client.rpc("debug_app_auth");
+
+alert(
+  authError
+    ? "Auth check failed: " + authError.message
+    : JSON.stringify(authCheck, null, 2)
+);
 const { data: sessionData } = await client.auth.getSession();
 
 alert(
