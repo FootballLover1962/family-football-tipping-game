@@ -801,85 +801,130 @@ if (matchdaySelect.options.length === 1) {
   fixtures.forEach(fixture => {
     const saved = predictionMap.get(fixture.id);
     const card = document.createElement("div");
-    card.className = "league";
+    const matchInfo = document.createElement("div");
+matchInfo.style.flex = "1";
+matchInfo.style.minWidth = "0";
 
-    const heading = document.createElement("h3");
-    heading.textContent =
-      fixture.home_team + " vs " + fixture.away_team;
+const heading = document.createElement("h3");
+heading.textContent =
+  fixture.home_team + " - " + fixture.away_team;
+heading.style.margin = "0 0 6px 0";
+heading.style.color = "#ffffff";
 
-    const kickoff = document.createElement("p");
-    kickoff.className = "muted";
-    kickoff.textContent =
-      "Kick-off: " +
-      new Date(fixture.kickoff_at).toLocaleString();
+const kickoff = document.createElement("p");
+kickoff.className = "muted";
+kickoff.textContent =
+  new Date(fixture.kickoff_at).toLocaleString();
+kickoff.style.margin = "0";
 
-    const homeInput = document.createElement("input");
-    homeInput.type = "number";
-    homeInput.min = "0";
-    homeInput.max = "99";
-    homeInput.placeholder = "Home";
-    homeInput.value = saved ? saved.predicted_home_goals : "";
+matchInfo.append(heading, kickoff);
 
-    const awayInput = document.createElement("input");
-    awayInput.type = "number";
-    awayInput.min = "0";
-    awayInput.max = "99";
-    awayInput.placeholder = "Away";
-    awayInput.value = saved ? saved.predicted_away_goals : "";
+const scoreArea = document.createElement("div");
+scoreArea.style.display = "flex";
+scoreArea.style.alignItems = "center";
+scoreArea.style.gap = "8px";
 
-    const saveButton = document.createElement("button");
-    saveButton.textContent = saved ? "Update Prediction" : "Save Prediction";
+function styleScoreInput(input) {
+  input.style.width = "clamp(48px, 16vw, 76px)";
+  input.style.height = "58px";
+  input.style.boxSizing = "border-box";
+  input.style.textAlign = "center";
+  input.style.fontSize = "24px";
+  input.style.fontWeight = "bold";
+  input.style.background = "#ffffff";
+  input.style.color = "#080d0a";
+  input.style.border = "2px solid #35d07f";
+  input.style.borderRadius = "12px";
+}
 
-    const locked =
-      new Date(fixture.kickoff_at).getTime() <= Date.now();
+const homeInput = document.createElement("input");
+homeInput.type = "number";
+homeInput.min = "0";
+homeInput.max = "99";
+homeInput.placeholder = "0";
+homeInput.value = saved ? saved.predicted_home_goals : "";
+styleScoreInput(homeInput);
 
-    if (locked) {
-      homeInput.disabled = true;
-      awayInput.disabled = true;
-      saveButton.disabled = true;
-      saveButton.textContent = "Prediction Locked";
-    }
+const colon = document.createElement("span");
+colon.textContent = ":";
+colon.style.color = "#35d07f";
+colon.style.fontSize = "24px";
+colon.style.fontWeight = "bold";
 
-    saveButton.addEventListener("click", async () => {
-      const homeGoals = homeInput.value;
-      const awayGoals = awayInput.value;
+const awayInput = document.createElement("input");
+awayInput.type = "number";
+awayInput.min = "0";
+awayInput.max = "99";
+awayInput.placeholder = "0";
+awayInput.value = saved ? saved.predicted_away_goals : "";
+styleScoreInput(awayInput);
 
-      if (
-        homeGoals === "" ||
-        awayGoals === "" ||
-        !Number.isInteger(Number(homeGoals)) ||
-        !Number.isInteger(Number(awayGoals)) ||
-        Number(homeGoals) < 0 ||
-        Number(awayGoals) < 0
-      ) {
-        alert("Enter valid home and away scores.");
-        return;
-      }
+scoreArea.append(homeInput, colon, awayInput);
 
-      saveButton.disabled = true;
+const saveButton = document.createElement("button");
+saveButton.textContent = saved ? "Update Prediction" : "Save Prediction";
 
-      const { error } = await client
-        .from("predictions")
-        .upsert(
-          {
-            fixture_id: fixture.id,
-            user_id: user.id,
-            predicted_home_goals: Number(homeGoals),
-            predicted_away_goals: Number(awayGoals),
-            updated_at: new Date().toISOString()
-          },
-          { onConflict: "fixture_id,user_id" }
-        );
+const locked =
+  new Date(fixture.kickoff_at).getTime() <= Date.now();
 
-      if (error) {
-        alert("Could not save prediction: " + error.message);
-        saveButton.disabled = false;
-        return;
-      }
+if (locked) {
+  homeInput.disabled = true;
+  awayInput.disabled = true;
+  saveButton.disabled = true;
+  saveButton.textContent = "Prediction Locked";
+}
 
-      alert("Prediction saved!");
-      loadPredictions();
-    });
+saveButton.addEventListener("click", async () => {
+  const homeGoals = homeInput.value;
+  const awayGoals = awayInput.value;
+
+  if (
+    homeGoals === "" ||
+    awayGoals === "" ||
+    !Number.isInteger(Number(homeGoals)) ||
+    !Number.isInteger(Number(awayGoals)) ||
+    Number(homeGoals) < 0 ||
+    Number(awayGoals) < 0
+  ) {
+    alert("Enter valid home and away scores.");
+    return;
+  }
+
+  saveButton.disabled = true;
+
+  const { error } = await client
+    .from("predictions")
+    .upsert(
+      {
+        fixture_id: fixture.id,
+        user_id: user.id,
+        predicted_home_goals: Number(homeGoals),
+        predicted_away_goals: Number(awayGoals),
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: "fixture_id,user_id" }
+    );
+
+  if (error) {
+    alert("Could not save prediction: " + error.message);
+    saveButton.disabled = false;
+    return;
+  }
+
+  alert("Prediction saved!");
+  loadPredictions();
+});
+
+card.style.display = "grid";
+card.style.gridTemplateColumns = "minmax(0, 1fr) auto";
+card.style.alignItems = "center";
+card.style.gap = "12px";
+card.style.padding = "16px";
+card.style.background = "#121c16";
+card.style.border = "1px solid #35d07f";
+card.style.borderRadius = "12px";
+
+card.append(matchInfo, scoreArea, saveButton);
 
     card.append(
       heading,
