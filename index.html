@@ -802,7 +802,10 @@ async function editLeague(league) {
     return;
   }
 
-  const newName = prompt("Enter the new league name:", league.name);
+  const newName = prompt(
+    "Enter the league name:",
+    league.name
+  );
 
   if (newName === null) return;
 
@@ -811,9 +814,41 @@ async function editLeague(league) {
     return;
   }
 
+  const newType = prompt(
+    "Enter league type: season or matchday",
+    league.league_type
+  );
+
+  if (newType === null) return;
+
+  const leagueType = newType.trim().toLowerCase();
+
+  if (!["season", "matchday"].includes(leagueType)) {
+    alert("Enter either season or matchday.");
+    return;
+  }
+
+  const visibility = prompt(
+    "Enter public or private:",
+    league.is_private ? "private" : "public"
+  );
+
+  if (visibility === null) return;
+
+  const visibilityValue = visibility.trim().toLowerCase();
+
+  if (!["public", "private"].includes(visibilityValue)) {
+    alert("Enter either public or private.");
+    return;
+  }
+
   const { error } = await client
     .from("leagues")
-    .update({ name: newName.trim() })
+    .update({
+      name: newName.trim(),
+      league_type: leagueType,
+      is_private: visibilityValue === "private"
+    })
     .eq("id", league.id);
 
   if (error) {
