@@ -490,6 +490,9 @@ alert(
   "\nSession: " +
   (sessionData.session ? "Authenticated" : "Missing")
 );
+ alert(
+  "Creator ID being sent: " + user.id
+); 
   const { data, error } = await client
     .from("leagues")
     .insert({
