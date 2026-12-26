@@ -4,548 +4,193 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Family Football Tipping Game</title>
+
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       background: #080d0a;
-      color: #fff;
+      color: #ffffff;
       font-family: Arial, sans-serif;
     }
-    .container { max-width: 650px; margin: 35px auto; }
-    h1 { color: #35d07f; text-align: center; }
+
+    h1, h2, h3 {
+      color: #35d07f;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+    }
+
     .card {
       background: #121c16;
-      border: 1px solid #263d2e;
-      border-radius: 14px;
-      padding: 22px;
-      margin: 18px 0;
+      border: 1px solid #26382c;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
     }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin: 6px 0;
+      border-radius: 7px;
+      border: 1px solid #35483a;
+      font-size: 16px;
+    }
+
     input, select {
-      width: 100%;
-      padding: 13px;
-      margin: 9px 0 16px;
-      border: 1px solid #385440;
-      border-radius: 8px;
-      background: #0a110c;
+      background: #080d0a;
       color: white;
-      font-size: 16px;
     }
-    label { color: #c8d8ce; }
+
     button {
-      width: 100%;
-      padding: 14px;
-      margin: 7px 0;
-      border: 0;
-      border-radius: 8px;
-      background: #20b86b;
-      color: #06120a;
-      font-size: 16px;
+      background: #35d07f;
+      color: #080d0a;
+      border: none;
       font-weight: bold;
       cursor: pointer;
     }
-    button.secondary { background: #263d2e; color: white; }
-    .hidden { display: none; }
-    .muted { color: #a7b8ac; font-size: 14px; }
-    #message { white-space: pre-wrap; line-height: 1.5; }
+
+    button.secondary {
+      background: #26382c;
+      color: white;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .muted {
+      color: #aab8ad;
+      font-size: 14px;
+    }
+
     .league {
-      padding: 14px;
-      border: 1px solid #385440;
-      border-radius: 9px;
+      background: #18251c;
+      border: 1px solid #35483a;
+      border-radius: 8px;
+      padding: 12px;
       margin: 10px 0;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .success {
+      color: #35d07f;
+    }
+
+    .error {
+      color: #ff7777;
     }
   </style>
 </head>
+
 <body>
 <div class="container">
-  <h1>Family Football Tipping Game</h1>
-
-  <section id="authSection" class="card">
-    <h2>Welcome</h2>
-    <p class="muted">Log in or create your account.</p>
-
-    <label>Email address</label>
-    <input id="email" type="email" autocomplete="email"
-      placeholder="Your email address">
-
-    <label>Password</label>
-    <input id="password" type="password"
-      autocomplete="current-password" placeholder="Password">
-
-    <button id="signupButton">Create account</button>
-    <button id="loginButton" class="secondary">Log in</button>
-  </section>
-
-  <section id="dashboard" class="hidden">
-    <div class="card">
-      <h2>Dashboard</h2>
-      <p id="welcome"></p>
-      <button id="logoutButton" class="secondary">Log out</button>
-      <button onclick="showPredictions()">Predictions</button>
-    </div>
-    
-    <div class="card">
-      <h2>Create a League</h2>
-
-      <label>League name</label>
-      <input id="leagueName" maxlength="60"
-        placeholder="e.g. Family Premier League">
-
-      <label>League format</label>
-      <select id="leagueType">
-        <option value="season">Full season</option>
-        <option value="matchday">Single matchday</option>
-      </select>
-
-      <label>League visibility</label>
-      <select id="leaguePrivate">
-        <option value="false">Public</option>
-        <option value="true">Private</option>
-      </select>
-
-      <label>Virtual entry amount (€)</label>
-      <select id="entryAmount">
-        <option value="0">€0</option>
-        <option value="5">€5</option>
-        <option value="10" selected>€10</option>
-        <option value="15">€15</option>
-        <option value="20">€20</option>
-        <option value="25">€25</option>
-        <option value="30">€30</option>
-      </select>
-
-      <p class="muted">
-        This is a display-only virtual amount.
-        No money is collected and there are no cash prizes.
-      </p>
-
-      <button id="createLeagueButton">Create League</button>
-    </div>
-
-    <div class="card">
-      <h2>Your Leagues</h2>
-      <div id="leagueList">Loading leagues...</div>
-    </div>
-  </section>
-
-  <div id="message" class="muted"></div>
-</div>
 
 <script>
-  // Keep your existing Supabase project URL and publishable key here.
-  const SUPABASE_URL = "https://obgjxrorludqtlewgoah.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_P407T_4EMgvPnW483tEysg_VHMj9uT_";
+const SUPABASE_URL =
+  "https://obgjxrorludqtlewgoah.supabase.co";
 
-  const client = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY
-  );
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_P407T_4EMgvPnW483tEysg_VHMj9uT_";
 
-  const $ = (id) => document.getElementById(id);
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
 
-  function showMessage(message) {
-    $("message").textContent = message;
-  }
+const $ = (id) => document.getElementById(id);
 
-  function showDashboard(session) {
-    $("authSection").classList.add("hidden");
-    $("dashboard").classList.remove("hidden");
-    $("welcome").textContent =
-      "Logged in as " + session.user.email;
-    loadLeagues();
-  }
-  function showPredictions() {
-  $("dashboard").classList.add("hidden");
-  $("predictionsPage").style.display = "block";
-  loadPredictions();
-}
+function showMessage(message, type = "") {
+  const box = $("message");
 
-function returnToDashboard() {
-  $("predictionsPage").style.display = "none";
-  $("dashboard").classList.remove("hidden");
-}
-
-  function showLogin() {
-    $("authSection").classList.remove("hidden");
-    $("dashboard").classList.add("hidden");
-  }
-
-  
-async function loadLeagues() {
-  $("leagueList").textContent = "Loading leagues...";
-
-  const { data: memberships, error } = await client
-    .from("league_members")
-    .select("league_id, role")
-    .order("joined_at", { ascending: false });
-
-  if (error) {
-    $("leagueList").textContent =
-      "Could not load leagues: " + error.message;
+  if (!box) {
+    alert(message);
     return;
   }
 
-  $("leagueList").replaceChildren();
-  const publicButton = document.createElement("button");
-publicButton.textContent = "Browse Public Leagues";
-publicButton.addEventListener("click", loadPublicLeagues);
-$("leagueList").appendChild(publicButton);
-  const privateLeagueButton = document.createElement("button");
-  privateLeagueButton.textContent = "Join a Private League";
-  privateLeagueButton.addEventListener("click", requestPrivateLeague);
-  $("leagueList").appendChild(privateLeagueButton);
-
-  if (!memberships || memberships.length === 0) {
-    const message = document.createElement("p");
-    message.textContent = "You haven't joined any leagues yet.";
-    $("leagueList").appendChild(message);
-    return;
-  }
-
-  const roleByLeague = new Map(
-    memberships.map(item => [item.league_id, item.role])
-  );
-
-  const ids = memberships.map(item => item.league_id);
-
-  const { data: leagues, error: leagueError } = await client
-    .from("leagues")
-    .select("id, name, league_type, is_private, virtual_entry_eur")
-    .in("id", ids);
-
-  if (leagueError) {
-    $("leagueList").textContent =
-      "Could not load league details: " + leagueError.message;
-    return;
-  }
-
-  (leagues || []).forEach(league => {
-    const item = document.createElement("div");
-    item.className = "league";
-    item.style.cursor = "pointer";
-
-    item.addEventListener("click", () => {
-      openLeague(league.id);
-    });
-
-    const name = document.createElement("strong");
-    name.textContent = league.name;
-
-    const role = document.createElement("span");
-    role.textContent =
-      roleByLeague.get(league.id) === "admin" ? " · ADMIN" : " · MEMBER";
-
-    const details = document.createElement("p");
-    details.className = "muted";
-    details.textContent =
-      (league.league_type === "season" ? "Full season" : "Matchday") +
-      " · " +
-      (league.is_private ? "Private" : "Public") +
-      " · Virtual amount: €" + league.virtual_entry_eur;
-
-    item.append(name, role, details);
-    $("leagueList").appendChild(item);
-  });
-}
-async function openLeague(leagueId) {
-  const { data: league, error } = await client
-    .from("leagues")
-    .select("id, name, league_type, is_private, virtual_entry_eur")
-    .eq("id", leagueId)
-    .single();
-
-  if (error) {
-    alert("Could not open league: " + error.message);
-    return;
-  }
-
-  const { data: authData } = await client.auth.getUser();
-const currentUser = authData.user;
-console.log("Current user ID:", currentUser.id);
-console.log("League ID:", leagueId);
-if (!currentUser) {
-  alert("Please log in again.");
-  return;
+  box.textContent = message;
+  box.className = type;
 }
 
-const { data: membership, error: membershipError } = await client
-  .from("league_members")
-  .select("role")
-  .eq("league_id", leagueId)
-  .eq("user_id", currentUser.id)
-  .maybeSingle();
-if (membershipError) {
-  alert("Could not check your role: " + membershipError.message);
-  return;
-}
-if (!membership) {
-  alert("No membership found for user: " + currentUser.id);
-  return;
-}
-const isAdmin =
-  String(membership.role).trim().toLowerCase() === "admin";
-  $("leagueList").replaceChildren();
-console.log("League role:", membership.role);
-  const heading = document.createElement("h2");
-  heading.textContent = league.name;
-if (isAdmin) {
-  const editButton = document.createElement("button");
-  editButton.textContent = "Edit League";
-  editButton.addEventListener("click", () => {
-    editLeague(league);
-  });
-  $("leagueList").appendChild(editButton);
-}
-  const details = document.createElement("p");
-  details.textContent =
-    (league.league_type === "season" ? "Full season" : "Matchday") +
-    " · " +
-    (league.is_private ? "Private" : "Public") +
-    " · Virtual amount: €" + league.virtual_entry_eur;
-
-  const message = document.createElement("p");
-  message.textContent = isAdmin ? "ADMIN" : "MEMBER";
-
-  const back = document.createElement("button");
-  back.textContent = "Back to leagues";
-  back.addEventListener("click", loadLeagues);
-  $("leagueList").append(heading, details, message, back);
-  const leaderboardHeading = document.createElement("h3");
-leaderboardHeading.textContent = "League Leaderboard";
-$("leagueList").appendChild(leaderboardHeading);
-
-const leaderboardBox = document.createElement("div");
-leaderboardBox.textContent = "Loading leaderboard...";
-$("leagueList").appendChild(leaderboardBox);
-
-const { data: leaderboard, error: leaderboardError } = await client
-  .rpc("get_league_prediction_leaderboard", {
-    p_league_id: leagueId
+function showPage(pageId) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.style.display = "none";
   });
 
-if (leaderboardError) {
-  leaderboardBox.textContent =
-    "Could not load leaderboard: " + leaderboardError.message;
-} else {
-  leaderboardBox.replaceChildren();
+  const page = $(pageId);
 
-  leaderboard.forEach((player) => {
-  const playerContainer = document.createElement("div");
-  playerContainer.style.borderBottom = "1px solid #26382c";
-  playerContainer.style.padding = "12px 0";
-
-  const row = document.createElement("div");
-  row.style.display = "flex";
-  row.style.alignItems = "center";
-  row.style.justifyContent = "space-between";
-
-  const name = document.createElement("strong");
-  name.textContent =
-    player.league_rank + ". " + player.display_name;
-  name.style.color = "#35d07f";
-
-  const points = document.createElement("span");
-  points.textContent = player.total_points + " points";
-
-  const toggle = document.createElement("button");
-  toggle.textContent = "+";
-
-  const predictionsBox = document.createElement("div");
-  predictionsBox.style.display = "none";
-  predictionsBox.style.padding = "10px 0";
-
-  toggle.addEventListener("click", async () => {
-    if (predictionsBox.style.display === "none") {
-      predictionsBox.style.display = "block";
-      toggle.textContent = "−";
-
-      const selectedDay = $("predictionMatchday").value;
-
-      if (selectedDay === "all") {
-        predictionsBox.textContent =
-          "Please select a specific matchday on the Predictions page first.";
-        return;
-      }
-
-      if (!predictionsBox.dataset.loaded) {
-        predictionsBox.textContent = "Loading predictions...";
-
-        const { data, error } = await client.rpc(
-          "get_matchday_league_predictions",
-          {
-            p_league_id: leagueId,
-            p_matchday: Number(selectedDay)
-          }
-        );
-
-        if (error) {
-          predictionsBox.textContent =
-            "Could not load predictions: " + error.message;
-          return;
-        }
-
-        predictionsBox.replaceChildren();
-
-        const playerPredictions = data.filter(
-          prediction => prediction.user_id === player.user_id
-        );
-
-        if (playerPredictions.length === 0) {
-          predictionsBox.textContent = "No predictions found.";
-        } else {
-          playerPredictions.forEach(prediction => {
-            const match = document.createElement("p");
-            match.textContent =
-              prediction.home_team + " " +
-              prediction.predicted_home_goals + " - " +
-              prediction.predicted_away_goals + " " +
-              prediction.away_team;
-
-            predictionsBox.appendChild(match);
-          });
-        }
-
-        predictionsBox.dataset.loaded = "true";
-      }
-    } else {
-      predictionsBox.style.display = "none";
-      toggle.textContent = "+";
-    }
-  });
-
-  row.append(name, points, toggle);
-  playerContainer.append(row, predictionsBox);
-  leaderboardBox.appendChild(playerContainer);
-});
+  if (page) {
+    page.style.display = "block";
+  }
 }
-async function editLeague(league) {
-  const newName = prompt("League name:", league.name);
-  if (newName === null) return;
 
-  if (!newName.trim()) {
-    alert("League name cannot be empty.");
-    return;
+async function getCurrentUser() {
+  const { data, error } = await client.auth.getUser();
+
+  if (error || !data.user) {
+    return null;
   }
 
-  const newType = prompt(
-    "League type: season or matchday",
-    league.league_type
-  );
-  if (newType === null) return;
-
-  if (!["season", "matchday"].includes(newType.trim().toLowerCase())) {
-    alert("Enter season or matchday.");
-    return;
-  }
-
-  const newVisibility = prompt(
-    "Visibility: public or private",
-    league.is_private ? "private" : "public"
-  );
-  if (newVisibility === null) return;
-
-  if (!["public", "private"].includes(newVisibility.trim().toLowerCase())) {
-    alert("Enter public or private.");
-    return;
-  }
-
-  const newAmount = prompt(
-    "Virtual amount (€0–30):",
-    league.virtual_entry_eur
-  );
-  if (newAmount === null) return;
-
-  const amount = Number(newAmount);
-
-  if (!Number.isInteger(amount) || amount < 0 || amount > 30) {
-    alert("Enter a whole number from 0 to 30.");
-    return;
-  }
-
-  const { error } = await client
-    .from("leagues")
-    .update({
-      name: newName.trim(),
-      league_type: newType.trim().toLowerCase(),
-      is_private: newVisibility.trim().toLowerCase() === "private",
-      virtual_entry_eur: amount
-    })
-    .eq("id", league.id);
-
-  if (error) {
-    alert("Could not update league: " + error.message);
-    return;
-  }
-
-  alert("League settings updated!");
-  await openLeague(league.id);
+  return data.user;
 }
-async function requestPrivateLeague() {
-  const code = prompt("Enter your private league invitation code:");
 
-  if (code === null) return;
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+</script>
 
-  if (!code.trim()) {
-    alert("Please enter an invitation code.");
-    return;
-  }
+<section id="authPage" class="page card">
+  <h1>Family Football Tipping Game</h1>
+  <p class="muted">Create an account or log in to continue.</p>
 
-  const { data: leagues, error } = await client.rpc(
-    "find_private_league",
-    { p_invite_code: code.trim().toUpperCase() }
-  );
+  <label for="email">Email address</label>
+  <input id="email" type="email" autocomplete="email"
+         placeholder="Your email address">
 
-  if (error) {
-    alert("Could not find league: " + error.message);
-    return;
-  }
+  <label for="password">Password</label>
+  <input id="password" type="password"
+         autocomplete="current-password"
+         placeholder="Your password">
 
-  if (!leagues || leagues.length === 0) {
-    alert("Invalid invitation code.");
-    return;
-  }
+  <button id="loginButton">Log in</button>
+  <button id="signupButton" class="secondary">Create account</button>
 
-  const league = leagues[0];
+  <p id="message" class="muted" aria-live="polite"></p>
+</section>
 
-  const { data: userData } = await client.auth.getUser();
-  const user = userData.user;
-
-  if (!user) {
-    alert("Please log in first.");
-    return;
-  }
-
-  const { error: requestError } = await client
-    .from("league_join_requests")
-    .insert({
-      league_id: league.id,
-      user_id: user.id
-    });
-
-  if (requestError) {
-    if (requestError.code === "23505") {
-      alert("You have already requested to join this league.");
-    } else {
-      alert("Could not send request: " + requestError.message);
-    }
-    return;
-  }
-
-  alert("Join request sent! The league admin must approve it.");
-}  
+<script>
+document.addEventListener("DOMContentLoaded", () => {
   $("signupButton").addEventListener("click", async () => {
     const email = $("email").value.trim();
     const password = $("password").value;
 
     if (!email || !password) {
-      showMessage("Enter your email and password.");
+      showMessage("Enter your email and password.", "error");
       return;
     }
 
-    showMessage("Creating account...");
+    showMessage("Creating your account...");
 
     const { data, error } = await client.auth.signUp({
       email,
@@ -553,16 +198,17 @@ async function requestPrivateLeague() {
     });
 
     if (error) {
-      showMessage(error.message);
+      showMessage(error.message, "error");
       return;
     }
 
     if (data.session) {
-      showMessage("Account created successfully!");
-      showDashboard(data.session);
+      showMessage("Account created successfully.", "success");
+      await showDashboard();
     } else {
       showMessage(
-        "Account created! Check your email if confirmation is required."
+        "Account created. Check your email to confirm your account.",
+        "success"
       );
     }
   });
@@ -572,7 +218,7 @@ async function requestPrivateLeague() {
     const password = $("password").value;
 
     if (!email || !password) {
-      showMessage("Enter your email and password.");
+      showMessage("Enter your email and password.", "error");
       return;
     }
 
@@ -584,403 +230,980 @@ async function requestPrivateLeague() {
     });
 
     if (error) {
-      showMessage(error.message);
+      showMessage(error.message, "error");
       return;
     }
 
-    showMessage("Login successful!");
-    showDashboard(data.session);
+    showMessage("Login successful.", "success");
+    await showDashboard();
   });
+});
 
-  $("logoutButton").addEventListener("click", async () => {
-    const { error } = await client.auth.signOut();
-
-    if (error) {
-      showMessage(error.message);
-      return;
-    }
-
-    showLogin();
-    showMessage("You have logged out.");
-  });
-
-  $("createLeagueButton").addEventListener("click", async () => {
-    const name = $("leagueName").value.trim();
-
-    if (!name) {
-      showMessage("Please enter a league name.");
-      return;
-    }
-
-    const { data: sessionData } = await client.auth.getSession();
-    const user = sessionData.session?.user;
-
-    if (!user) {
-      showMessage("Please log in again.");
-      showLogin();
-      return;
-    }
-    const button = $("createLeagueButton");
-button.disabled = true;
-showMessage("Creating your league...");
-
-try {
-  const { data: sessionData } = await client.auth.getSession();
-  const currentUser = sessionData.session?.user;
-
-  if (!currentUser) {
-    throw new Error("No authenticated user found.");
-  }
-
-  const { error: leagueError } = await client
-    .from("leagues")
-    .insert({
-      name,
-      creator_id: currentUser.id,
-      league_type: $("leagueType").value,
-      is_private: $("leaguePrivate").value === "true",
-      virtual_entry_eur: Number($("entryAmount").value)
-    });
-
-  if (leagueError) throw leagueError;
-
-      
-  
-  
-
-      $("leagueName").value = "";
-      showMessage("League created! You are its admin.");
-      await loadLeagues();
-
-    } catch (error) {
-      showMessage(error.message || "Something went wrong.");
-    } finally {
-      button.disabled = false;
-    }
-  });
-
-  client.auth.onAuthStateChange((_event, session) => {
-    if (session) {
-      showDashboard(session);
-    } else {
-      showLogin();
-    }
-  });
-  client.auth.getSession().then(({ data }) => {
-    if (data.session) {
-      showDashboard(data.session);
-    } else {
-      showLogin();
-    }
-  });
-  async function loadPublicLeagues() {
-  $("leagueList").textContent = "Loading public leagues...";
-
-  const { data: leagues, error } = await client.rpc(
-    "list_public_leagues"
-  );
+async function logout() {
+  const { error } = await client.auth.signOut();
 
   if (error) {
-    alert("Could not load public leagues: " + error.message);
-    loadLeagues();
+    showMessage(error.message, "error");
     return;
   }
 
-  $("leagueList").replaceChildren();
+  showPage("authPage");
+  showMessage("You have logged out.");
+}
+</script>
 
-  const backButton = document.createElement("button");
-  backButton.textContent = "Back to My Leagues";
-  backButton.addEventListener("click", loadLeagues);
-  $("leagueList").appendChild(backButton);
+<section id="dashboardPage" class="page" style="display:none;">
+  <div class="card">
+    <h2>Dashboard</h2>
+    <p id="welcomeMessage" class="muted"></p>
 
-  if (!leagues || leagues.length === 0) {
-    const message = document.createElement("p");
-    message.textContent = "No public leagues available.";
-    $("leagueList").appendChild(message);
+    <button onclick="showProfile()">My Profile</button>
+    <button onclick="showLeagues()">My Leagues</button>
+    <button onclick="showPublicLeagues()">Public Leagues</button>
+    <button onclick="showPredictions()">Premier League Predictions</button>
+    <button onclick="logout()" class="secondary">Log out</button>
+  </div>
+</section>
+
+<section id="profilePage" class="page card" style="display:none;">
+  <h2>My Profile</h2>
+
+  <label for="displayName">Display name</label>
+  <input id="displayName" placeholder="Your display name">
+
+  <label for="favouriteClub">Favourite Premier League club</label>
+  <input id="favouriteClub" placeholder="Your favourite club">
+
+  <button onclick="saveProfile()">Save Profile</button>
+  <button onclick="showDashboard()" class="secondary">Back to Dashboard</button>
+
+  <p id="profileMessage" class="muted"></p>
+</section>
+
+<script>
+async function showDashboard() {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    showPage("authPage");
+    showMessage("Please log in again.", "error");
     return;
   }
 
-  const { data: membershipData, error: membershipError } =
+  showPage("dashboardPage");
+  $("welcomeMessage").textContent =
+    "Welcome! " + user.email;
+}
+
+async function showProfile() {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    showPage("authPage");
+    return;
+  }
+
+  showPage("profilePage");
+  $("profileMessage").textContent = "Loading profile...";
+
+  const { data, error } = await client
+    .from("profiles")
+    .select("display_name, favourite_club")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    $("profileMessage").textContent = error.message;
+    return;
+  }
+
+  $("displayName").value = data?.display_name || "";
+  $("favouriteClub").value = data?.favourite_club || "";
+  $("profileMessage").textContent = "";
+}
+
+async function saveProfile() {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    showPage("authPage");
+    return;
+  }
+
+  const displayName = $("displayName").value.trim();
+  const favouriteClub = $("favouriteClub").value.trim();
+
+  if (!displayName) {
+    $("profileMessage").textContent =
+      "Please enter a display name.";
+    return;
+  }
+
+  $("profileMessage").textContent = "Saving...";
+
+  const { error } = await client
+    .from("profiles")
+    .upsert({
+      id: user.id,
+      display_name: displayName,
+      favourite_club: favouriteClub
+    }, {
+      onConflict: "id"
+    });
+
+  if (error) {
+    $("profileMessage").textContent = error.message;
+    return;
+  }
+
+  $("profileMessage").textContent = "Profile saved successfully.";
+}
+</script>
+
+<section id="leaguesPage" class="page card" style="display:none;">
+  <h2>My Leagues</h2>
+
+  <h3>Create a League</h3>
+
+  <label for="newLeagueName">League name</label>
+  <input id="newLeagueName" placeholder="Enter league name">
+
+  <label for="newLeagueType">League type</label>
+  <select id="newLeagueType">
+    <option value="season">Season league</option>
+    <option value="matchday">Matchday league</option>
+  </select>
+
+  <label for="newLeaguePrivacy">League privacy</label>
+  <select id="newLeaguePrivacy">
+    <option value="true">Private league</option>
+    <option value="false">Public league</option>
+  </select>
+
+  <button onclick="createLeague()">Create League</button>
+
+  <hr>
+
+  <h3>Your Leagues</h3>
+  <div id="myLeaguesList">Loading leagues...</div>
+
+  <button onclick="showDashboard()" class="secondary">
+    Back to Dashboard
+  </button>
+</section>
+
+<script>
+async function showLeagues() {
+  showPage("leaguesPage");
+  await loadLeagues();
+}
+
+async function loadLeagues() {
+  const container = $("myLeaguesList");
+  container.textContent = "Loading leagues...";
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    container.textContent = "Please log in again.";
+    showPage("authPage");
+    return;
+  }
+
+  const { data: memberships, error: membershipError } =
     await client
       .from("league_members")
-      .select("league_id");
+      .select("league_id, role")
+      .eq("user_id", user.id);
 
   if (membershipError) {
-    alert("Could not check memberships: " + membershipError.message);
+    container.textContent = membershipError.message;
     return;
   }
 
-  const joinedIds = new Set(
-    (membershipData || []).map(item => item.league_id)
-  );
+  if (!memberships || memberships.length === 0) {
+    container.textContent = "You haven't joined any leagues yet.";
+    return;
+  }
+
+  const leagueIds = memberships.map(item => item.league_id);
+
+  const { data: leagues, error } = await client
+    .from("leagues")
+    .select("id, name, league_type, is_private")
+    .in("id", leagueIds);
+
+  if (error) {
+    container.textContent = error.message;
+    return;
+  }
+
+  container.replaceChildren();
 
   leagues.forEach(league => {
-    const item = document.createElement("div");
-    item.className = "league";
+    const membership = memberships.find(
+      item => item.league_id === league.id
+    );
 
-    const name = document.createElement("strong");
-    name.textContent = league.name;
+    const card = document.createElement("div");
+    card.className = "league";
+
+    const heading = document.createElement("h3");
+    heading.textContent = league.name;
 
     const details = document.createElement("p");
     details.className = "muted";
     details.textContent =
-      (league.league_type === "season" ? "Full season" : "Matchday") +
-      " · Public";
+      league.league_type + " league · " +
+      (league.is_private ? "Private" : "Public") +
+      " · Your role: " + membership.role;
 
-    item.append(name, details);
+    const openButton = document.createElement("button");
+    openButton.textContent = "Open League";
+    openButton.addEventListener("click", () => {
+      openLeague(league.id);
+    });
 
-    if (joinedIds.has(league.id)) {
-      const status = document.createElement("p");
-      status.textContent = "Already joined";
-      item.appendChild(status);
+    card.append(heading, details, openButton);
+    container.appendChild(card);
+  });
+}
+
+async function createLeague() {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    showPage("authPage");
+    return;
+  }
+
+  const name = $("newLeagueName").value.trim();
+
+  if (!name) {
+    alert("Please enter a league name.");
+    return;
+  }
+
+  const { data, error } = await client
+    .from("leagues")
+    .insert({
+      name,
+      league_type: $("newLeagueType").value,
+      is_private: $("newLeaguePrivacy").value === "true"
+    })
+    .select()
+    .single();
+
+  if (error) {
+    alert("Could not create league: " + error.message);
+    return;
+  }
+
+  $("newLeagueName").value = "";
+
+  alert("League created successfully!");
+
+  await loadLeagues();
+}
+</script>
+
+<section id="leagueDetailPage" class="page card" style="display:none;">
+  <h2 id="leagueTitle">League</h2>
+
+  <p id="leagueRole" class="muted"></p>
+
+  <div id="leagueAdminControls"></div>
+
+  <h3>Leaderboard</h3>
+  <p class="muted">
+    Select a matchday on the Predictions page to expand a player's predictions.
+  </p>
+
+  <div id="leagueLeaderboard">Loading leaderboard...</div>
+
+  <button onclick="showLeagues()" class="secondary">
+    Back to My Leagues
+  </button>
+</section>
+
+<script>
+let currentLeagueId = null;
+let currentLeagueIsAdmin = false;
+
+async function openLeague(leagueId) {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    showPage("authPage");
+    showMessage("Please log in again.", "error");
+    return;
+  }
+
+  currentLeagueId = leagueId;
+
+  const { data: league, error: leagueError } = await client
+    .from("leagues")
+    .select("id, name, league_type, is_private")
+    .eq("id", leagueId)
+    .single();
+
+  if (leagueError) {
+    alert("Could not open league: " + leagueError.message);
+    return;
+  }
+
+  const { data: membership, error: membershipError } = await client
+    .from("league_members")
+    .select("role")
+    .eq("league_id", leagueId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (membershipError || !membership) {
+    alert("You are not a member of this league.");
+    return;
+  }
+
+  currentLeagueIsAdmin =
+    String(membership.role).trim().toLowerCase() === "admin";
+
+  showPage("leagueDetailPage");
+
+  $("leagueTitle").textContent = league.name;
+  $("leagueRole").textContent =
+    "Your role: " + membership.role;
+
+  const adminBox = $("leagueAdminControls");
+  adminBox.replaceChildren();
+
+if (currentLeagueIsAdmin) {
+  const editButton = document.createElement("button");
+  editButton.textContent = "Edit League";
+  editButton.addEventListener("click", () => editLeague(league));
+  adminBox.appendChild(editButton);
+
+  if (league.is_private) {
+    await loadJoinRequests(leagueId);
+  }
+} else {
+  $("joinRequestsSection").style.display = "none";
+}
+
+
+  await loadLeagueLeaderboard(leagueId);
+}
+
+async function loadLeagueLeaderboard(leagueId) {
+  const box = $("leagueLeaderboard");
+  box.textContent = "Loading leaderboard...";
+
+  const { data, error } = await client.rpc(
+    "get_league_prediction_leaderboard",
+    { p_league_id: leagueId }
+  );
+
+  if (error) {
+    box.textContent = "Could not load leaderboard: " + error.message;
+    return;
+  }
+
+  box.replaceChildren();
+
+  if (!data || data.length === 0) {
+    box.textContent = "No players found.";
+    return;
+  }
+
+  
+data.forEach(player => {
+  const row = document.createElement("div");
+  row.className = "league";
+
+  const header = document.createElement("div");
+  header.style.display = "flex";
+  header.style.justifyContent = "space-between";
+  header.style.alignItems = "center";
+  header.style.gap = "10px";
+
+  const name = document.createElement("strong");
+  name.textContent =
+    player.league_rank + ". " + player.display_name;
+
+  const points = document.createElement("span");
+  points.textContent = player.total_points + " points";
+
+  const toggle = document.createElement("button");
+  toggle.textContent = "Show predictions";
+  toggle.style.width = "auto";
+
+  const details = document.createElement("div");
+  details.style.display = "none";
+
+  toggle.addEventListener("click", async () => {
+    if (details.style.display === "none") {
+      const matchday = $("predictionMatchday").value;
+
+      if (matchday === "all") {
+        details.textContent =
+          "Please select a specific matchday on the Predictions page first.";
+        details.style.display = "block";
+        return;
+      }
+
+      details.textContent = "Loading predictions...";
+      details.style.display = "block";
+      toggle.textContent = "Hide predictions";
+
+      const { data: predictions, error } = await client.rpc(
+        "get_matchday_league_predictions",
+        {
+          p_league_id: leagueId,
+          p_matchday: Number(matchday)
+        }
+      );
+
+      if (error) {
+        details.textContent = error.message;
+        return;
+      }
+
+      details.replaceChildren();
+
+      const playerPredictions = predictions.filter(
+        prediction => prediction.user_id === player.user_id
+      );
+
+      if (playerPredictions.length === 0) {
+        details.textContent = "No predictions found for this matchday.";
+      } else {
+        playerPredictions.forEach(prediction => {
+          const match = document.createElement("p");
+
+          match.textContent =
+            prediction.home_team + " " +
+            prediction.predicted_home_goals + " - " +
+            prediction.predicted_away_goals + " " +
+            prediction.away_team;
+
+          details.appendChild(match);
+        });
+      }
+    } else {
+      details.style.display = "none";
+      toggle.textContent = "Show predictions";
+    }
+  });
+
+  header.append(name, points, toggle);
+  row.append(header, details);
+  box.appendChild(row);
+});
+
+
+    const name = document.createElement("strong");
+    name.textContent =
+      player.league_rank + ". " + player.display_name;
+
+    const points = document.createElement("p");
+    points.textContent = player.total_points + " points";
+
+    const stats = document.createElement("p");
+    stats.className = "muted";
+    stats.textContent =
+      "Exact scores: " + player.exact_scores +
+      " · Correct results: " + player.correct_results;
+
+    row.append(name, points, stats);
+    box.appendChild(row);
+  });
+}
+</script>
+
+<section id="publicLeaguesPage" class="page card" style="display:none;">
+  <h2>Public Leagues</h2>
+
+  <div id="publicLeaguesList">Loading public leagues...</div>
+
+  <button onclick="showDashboard()" class="secondary">
+    Back to Dashboard
+  </button>
+</section>
+
+<script>
+async function editLeague(league) {
+  if (!currentLeagueIsAdmin) {
+    alert("Only league admins can edit this league.");
+    return;
+  }
+
+  const newName = prompt("Enter the new league name:", league.name);
+
+  if (newName === null) return;
+
+  if (!newName.trim()) {
+    alert("League name cannot be empty.");
+    return;
+  }
+
+  const { error } = await client
+    .from("leagues")
+    .update({ name: newName.trim() })
+    .eq("id", league.id);
+
+  if (error) {
+    alert("Could not update league: " + error.message);
+    return;
+  }
+
+  alert("League updated successfully.");
+  await openLeague(league.id);
+}
+
+async function showPublicLeagues() {
+  showPage("publicLeaguesPage");
+  await loadPublicLeagues();
+}
+
+async function loadPublicLeagues() {
+  const box = $("publicLeaguesList");
+  box.textContent = "Loading public leagues...";
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    showPage("authPage");
+    return;
+  }
+
+  const { data: leagues, error } = await client
+    .from("leagues")
+    .select("id, name, league_type")
+    .eq("is_private", false)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = error.message;
+    return;
+  }
+
+  box.replaceChildren();
+
+  if (!leagues || leagues.length === 0) {
+    box.textContent = "No public leagues are available.";
+    return;
+  }
+
+  const { data: memberships, error: membershipError } = await client
+    .from("league_members")
+    .select("league_id")
+    .eq("user_id", user.id);
+
+  if (membershipError) {
+    box.textContent = membershipError.message;
+    return;
+  }
+
+  leagues.forEach(league => {
+    const alreadyJoined = memberships.some(
+      item => item.league_id === league.id
+    );
+
+    const card = document.createElement("div");
+    card.className = "league";
+
+    const heading = document.createElement("h3");
+    heading.textContent = league.name;
+
+    const details = document.createElement("p");
+    details.className = "muted";
+    details.textContent = league.league_type + " league";
+
+    card.append(heading, details);
+
+    if (alreadyJoined) {
+      const joined = document.createElement("p");
+      joined.className = "success";
+      joined.textContent = "You are already a member.";
+      card.appendChild(joined);
     } else {
       const joinButton = document.createElement("button");
       joinButton.textContent = "Join League";
 
       joinButton.addEventListener("click", async () => {
         joinButton.disabled = true;
+        joinButton.textContent = "Joining...";
 
-        const { error } = await client.rpc("join_public_league", {
-          p_league_id: league.id
-        });
+        const { error } = await client
+          .from("league_members")
+          .insert({
+            league_id: league.id,
+            user_id: user.id,
+            role: "member"
+          });
 
         if (error) {
           alert("Could not join league: " + error.message);
           joinButton.disabled = false;
+          joinButton.textContent = "Join League";
           return;
         }
 
-        alert("You have joined " + league.name + "!");
-        loadPublicLeagues();
+        alert("You have joined the league.");
+        await loadPublicLeagues();
       });
 
-      item.appendChild(joinButton);
+      card.appendChild(joinButton);
     }
 
-    $("leagueList").appendChild(item);
-  });
-  }
-  async function loadPredictions() {
-  const container = $("predictionFixtures");
-  container.textContent = "Loading fixtures...";
-
-  let query = client
-  .from("fixtures")
-  .select("id, home_team, away_team, kickoff_at, status, matchday")
-  .eq("status", "scheduled");
-
-const selectedMatchday = $("predictionMatchday").value;
-
-if (selectedMatchday !== "all") {
-  query = query.eq("matchday", Number(selectedMatchday));
-}
-
-const { data: fixtures, error } = await query
-  .order("kickoff_at", { ascending: true });
-  if (error) {
-    container.textContent =
-      "Could not load fixtures: " + error.message;
-    return;
-  }
-  const matchdaySelect = $("predictionMatchday");
-
-if (matchdaySelect.options.length === 1) {
-  const matchdays = [...new Set(
-    (fixtures || []).map(f => f.matchday)
-  )].sort((a, b) => a - b);
-
-  matchdays.forEach(day => {
-    const option = document.createElement("option");
-    option.value = day;
-    option.textContent = "Matchday " + day;
-    matchdaySelect.appendChild(option);
+    box.appendChild(card);
   });
 }
-  if (!fixtures || fixtures.length === 0) {
-    container.textContent = "No upcoming fixtures found.";
-    return;
-  }
-
-  const { data: userData } = await client.auth.getUser();
-  const user = userData.user;
-
-  if (!user) {
-    container.textContent = "Please log in first.";
-    return;
-  }
-
-  const { data: predictions, error: predictionError } =
-    await client
-      .from("predictions")
-      .select("fixture_id, predicted_home_goals, predicted_away_goals")
-      .eq("user_id", user.id);
-
-  if (predictionError) {
-    container.textContent =
-      "Could not load predictions: " + predictionError.message;
-    return;
-  }
-
-  const predictionMap = new Map(
-    (predictions || []).map(p => [p.fixture_id, p])
-  );
-
-  container.replaceChildren();
-
-  fixtures.forEach(fixture => {
-    const saved = predictionMap.get(fixture.id);
-    const card = document.createElement("div");
-    const matchInfo = document.createElement("div");
-matchInfo.style.flex = "1";
-matchInfo.style.minWidth = "0";
-
-const heading = document.createElement("h3");
-heading.textContent =
-  fixture.home_team + " - " + fixture.away_team;
-heading.style.margin = "0 0 6px 0";
-heading.style.color = "#ffffff";
-
-const kickoff = document.createElement("p");
-kickoff.className = "muted";
-kickoff.textContent =
-  new Date(fixture.kickoff_at).toLocaleString();
-kickoff.style.margin = "0";
-
-matchInfo.append(heading, kickoff);
-
-const scoreArea = document.createElement("div");
-scoreArea.style.display = "flex";
-scoreArea.style.alignItems = "center";
-scoreArea.style.gap = "8px";
-
-function styleScoreInput(input) {
-  input.style.width = "clamp(48px, 16vw, 76px)";
-  input.style.height = "58px";
-  input.style.boxSizing = "border-box";
-  input.style.textAlign = "center";
-  input.style.fontSize = "24px";
-  input.style.fontWeight = "bold";
-  input.style.background = "#ffffff";
-  input.style.color = "#080d0a";
-  input.style.border = "2px solid #35d07f";
-  input.style.borderRadius = "12px";
-}
-
-const homeInput = document.createElement("input");
-homeInput.type = "number";
-homeInput.min = "0";
-homeInput.max = "99";
-homeInput.placeholder = "0";
-homeInput.value = saved ? saved.predicted_home_goals : "";
-styleScoreInput(homeInput);
-
-const colon = document.createElement("span");
-colon.textContent = ":";
-colon.style.color = "#35d07f";
-colon.style.fontSize = "24px";
-colon.style.fontWeight = "bold";
-
-const awayInput = document.createElement("input");
-awayInput.type = "number";
-awayInput.min = "0";
-awayInput.max = "99";
-awayInput.placeholder = "0";
-awayInput.value = saved ? saved.predicted_away_goals : "";
-styleScoreInput(awayInput);
-
-scoreArea.append(homeInput, colon, awayInput);
-scoreArea.style.width = "max-content";
-scoreArea.style.justifySelf = "end";
-scoreArea.style.flexWrap = "nowrap";
-scoreArea.style.gap = "8px";
-const saveButton = document.createElement("button");
-saveButton.textContent = saved ? "Update Prediction" : "Save Prediction";
-
-const locked =
-  new Date(fixture.kickoff_at).getTime() <= Date.now();
-
-if (locked) {
-  homeInput.disabled = true;
-  awayInput.disabled = true;
-  saveButton.disabled = true;
-  saveButton.textContent = "Prediction Locked";
-}
-
-saveButton.addEventListener("click", async () => {
-  const homeGoals = homeInput.value;
-  const awayGoals = awayInput.value;
-
-  if (
-    homeGoals === "" ||
-    awayGoals === "" ||
-    !Number.isInteger(Number(homeGoals)) ||
-    !Number.isInteger(Number(awayGoals)) ||
-    Number(homeGoals) < 0 ||
-    Number(awayGoals) < 0
-  ) {
-    alert("Enter valid home and away scores.");
-    return;
-  }
-
-  saveButton.disabled = true;
-
-  const { error } = await client
-    .from("predictions")
-    .upsert(
-      {
-        fixture_id: fixture.id,
-        user_id: user.id,
-        predicted_home_goals: Number(homeGoals),
-        predicted_away_goals: Number(awayGoals),
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: "fixture_id,user_id" }
-    );
-
-  if (error) {
-    alert("Could not save prediction: " + error.message);
-    saveButton.disabled = false;
-    return;
-  }
-
-  alert("Prediction saved!");
-  loadPredictions();
-});
-
-card.style.display = "grid";
-card.style.gridTemplateColumns = "minmax(0, 1fr) auto";
-card.style.alignItems = "center";
-card.style.gap = "12px";
-card.style.padding = "16px";
-card.style.background = "#121c16";
-card.style.border = "1px solid #35d07f";
-card.style.borderRadius = "12px";
-
-card.append(matchInfo, scoreArea, saveButton);
-
-    
-
-    container.appendChild(card);
-  });
-  }
 </script>
-  <section id="predictionsPage" class="card" style="display:none;">
+
+<section id="predictionsPage" class="page card" style="display:none;">
   <h2>Premier League Predictions</h2>
+
   <p class="muted">
     Predict the score for each upcoming match.
-    Predictions lock at kick-off.
+    Predictions lock at the first kick-off of each matchday.
   </p>
-  <label for="predictionMatchday">Choose Matchday</label>
-<select id="predictionMatchday" onchange="loadPredictions()">
-  <option value="all">All Matchdays</option>
-</select>
+
+  <label for="predictionMatchday">Select Matchday</label>
+  <select id="predictionMatchday">
+    <option value="all">All Matchdays</option>
+  </select>
+
   <div id="predictionFixtures">
     Loading fixtures...
   </div>
 
-  <button onclick="returnToDashboard()">
+  <button onclick="showDashboard()" class="secondary">
     Back to Dashboard
   </button>
-  </section>
+</section>
+
+<script>
+async function showPredictions() {
+  showPage("predictionsPage");
+  await loadPredictions();
+}
+
+async function loadPredictions() {
+  const container = $("predictionFixtures");
+  const matchdaySelect = $("predictionMatchday");
+
+  container.textContent = "Loading fixtures...";
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    showPage("authPage");
+    return;
+  }
+
+  const { data: fixtures, error } = await client
+    .from("fixtures")
+    .select("id, home_team, away_team, kickoff_at, status, matchday")
+    .eq("status", "scheduled")
+    .order("kickoff_at");
+
+  if (error) {
+    container.textContent = error.message;
+    return;
+  }
+
+  const previousSelection = matchdaySelect.value;
+
+  const matchdays = [...new Set(
+    fixtures.map(f => f.matchday).filter(day => day !== null)
+  )].sort((a, b) => a - b);
+
+  matchdaySelect.replaceChildren();
+
+  const allOption = document.createElement("option");
+  allOption.value = "all";
+  allOption.textContent = "All Matchdays";
+  matchdaySelect.appendChild(allOption);
+
+  matchdays.forEach(day => {
+    const option = document.createElement("option");
+    option.value = String(day);
+    option.textContent = "Matchday " + day;
+    matchdaySelect.appendChild(option);
+  });
+
+  if (
+    previousSelection === "all" ||
+    matchdays.includes(Number(previousSelection))
+  ) {
+    matchdaySelect.value = previousSelection;
+  }
+
+  matchdaySelect.onchange = loadPredictions;
+
+  const selectedDay = matchdaySelect.value;
+
+  const visibleFixtures = selectedDay === "all"
+    ? fixtures
+    : fixtures.filter(
+        fixture => fixture.matchday === Number(selectedDay)
+      );
+
+  const { data: predictions, error: predictionError } = await client
+    .from("predictions")
+    .select("fixture_id, predicted_home_goals, predicted_away_goals")
+    .eq("user_id", user.id);
+
+  if (predictionError) {
+    container.textContent = predictionError.message;
+    return;
+  }
+
+  container.replaceChildren();
+
+  if (visibleFixtures.length === 0) {
+    container.textContent = "No upcoming fixtures found.";
+    return;
+  }
+
+  visibleFixtures.forEach(fixture => {
+    const existing = predictions.find(
+      p => p.fixture_id === fixture.id
+    );
+
+    const card = document.createElement("div");
+    card.className = "league";
+
+    const heading = document.createElement("h3");
+    heading.textContent =
+      fixture.home_team + " vs " + fixture.away_team;
+
+    const kickoff = document.createElement("p");
+    kickoff.className = "muted";
+    kickoff.textContent =
+      "Kick-off: " +
+      new Date(fixture.kickoff_at).toLocaleString();
+
+    const homeInput = document.createElement("input");
+    homeInput.type = "number";
+    homeInput.min = "0";
+    homeInput.max = "20";
+    homeInput.placeholder = fixture.home_team;
+    homeInput.value = existing
+      ? existing.predicted_home_goals
+      : "";
+
+    const awayInput = document.createElement("input");
+    awayInput.type = "number";
+    awayInput.min = "0";
+    awayInput.max = "20";
+    awayInput.placeholder = fixture.away_team;
+    awayInput.value = existing
+      ? existing.predicted_away_goals
+      : "";
+
+    const saveButton = document.createElement("button");
+    saveButton.textContent = "Save Prediction";
+
+    const status = document.createElement("p");
+    status.className = "muted";
+
+    saveButton.addEventListener("click", async () => {
+      const homeGoals = homeInput.value;
+      const awayGoals = awayInput.value;
+
+      if (
+        homeGoals === "" ||
+        awayGoals === "" ||
+        !Number.isInteger(Number(homeGoals)) ||
+        !Number.isInteger(Number(awayGoals)) ||
+        Number(homeGoals) < 0 ||
+        Number(awayGoals) < 0 ||
+        Number(homeGoals) > 20 ||
+        Number(awayGoals) > 20
+      ) {
+        status.textContent = "Enter valid scores from 0 to 20.";
+        return;
+      }
+
+      saveButton.disabled = true;
+      status.textContent = "Saving...";
+
+      const { error } = await client
+        .from("predictions")
+        .upsert({
+          fixture_id: fixture.id,
+          user_id: user.id,
+          predicted_home_goals: Number(homeGoals),
+          predicted_away_goals: Number(awayGoals)
+        }, {
+          onConflict: "fixture_id,user_id"
+        });
+
+      saveButton.disabled = false;
+
+      if (error) {
+        status.textContent =
+          "Could not save: " + error.message;
+        return;
+      }
+
+      status.textContent = "Prediction saved successfully.";
+    });
+
+    card.append(
+      heading,
+      kickoff,
+      homeInput,
+      awayInput,
+      saveButton,
+      status
+    );
+
+    container.appendChild(card);
+  });
+}
+</script>
+
+<script>
+async function startApp() {
+  try {
+    const { data, error } = await client.auth.getSession();
+
+    if (error) {
+      showPage("authPage");
+      showMessage("Could not check login: " + error.message, "error");
+      return;
+    }
+
+    if (data.session) {
+      await showDashboard();
+    } else {
+      showPage("authPage");
+    }
+  } catch (error) {
+    showPage("authPage");
+    showMessage("App startup error: " + error.message, "error");
+  }
+}
+
+startApp();
+</script>
+
+<section id="joinRequestsSection" class="card" style="display:none;">
+  <h3>Pending Join Requests</h3>
+  <div id="joinRequestsList"></div>
+</section>
+  
+<script>
+async function loadJoinRequests(leagueId) {
+  const section = $("joinRequestsSection");
+  const box = $("joinRequestsList");
+
+  if (!currentLeagueIsAdmin) {
+    section.style.display = "none";
+    return;
+  }
+
+  section.style.display = "block";
+  box.textContent = "Loading requests...";
+
+  const { data: requests, error } = await client
+    .from("league_join_requests")
+    .select("id, user_id, requested_at")
+    .eq("league_id", leagueId)
+    .eq("status", "pending")
+    .order("requested_at");
+
+  if (error) {
+    box.textContent = "Could not load requests: " + error.message;
+    return;
+  }
+
+  box.replaceChildren();
+
+  if (!requests || requests.length === 0) {
+    box.textContent = "There are no pending requests.";
+    return;
+  }
+
+  for (const request of requests) {
+    const card = document.createElement("div");
+    card.className = "league";
+
+    const name = document.createElement("p");
+    name.textContent = "Player ID: " + request.user_id;
+
+    const approve = document.createElement("button");
+    approve.textContent = "Approve";
+
+    approve.onclick = () =>
+      reviewJoinRequest(request, "approved", leagueId);
+
+    const reject = document.createElement("button");
+    reject.textContent = "Reject";
+    reject.className = "secondary";
+
+    reject.onclick = () =>
+      reviewJoinRequest(request, "rejected", leagueId);
+
+    card.append(name, approve, reject);
+    box.appendChild(card);
+  }
+}
+
+async function reviewJoinRequest(request, status, leagueId) {
+  if (!currentLeagueIsAdmin) {
+    alert("Only league admins can review requests.");
+    return;
+  }
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    alert("Please log in again.");
+    return;
+  }
+
+  const { error } = await client
+    .from("league_join_requests")
+    .update({
+      status,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: user.id
+    })
+    .eq("id", request.id)
+    .eq("status", "pending");
+
+  if (error) {
+    alert("Could not review request: " + error.message);
+    return;
+  }
+
+  if (status === "approved") {
+    const { error: memberError } = await client
+      .from("league_members")
+      .upsert({
+        league_id: leagueId,
+        user_id: request.user_id,
+        role: "member"
+      }, {
+        onConflict: "league_id,user_id"
+      });
+
+    if (memberError) {
+      alert("Request updated, but membership could not be added: " +
+        memberError.message);
+      await loadJoinRequests(leagueId);
+      return;
+    }
+  }
+
+  alert("Request " + status + ".");
+  await loadJoinRequests(leagueId);
+}
+</script>
+
+</div>
 </body>
 </html>
