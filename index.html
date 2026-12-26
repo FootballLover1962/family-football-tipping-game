@@ -595,7 +595,7 @@ if (currentLeagueIsAdmin) {
 
 async function loadLeagueLeaderboard(leagueId) {
   const box = $("leagueLeaderboard");
-  box.textContent = "Loading leaderboard...";
+  box.textContent = "Loading league table...";
 
   const { data, error } = await client.rpc(
     "get_league_prediction_leaderboard",
@@ -610,126 +610,192 @@ async function loadLeagueLeaderboard(leagueId) {
   box.replaceChildren();
 
   if (!data || data.length === 0) {
-    box.textContent = "No players found.";
+    box.textContent = "No players in this league yet.";
     return;
   }
 
-  
-data.forEach(player => {
-  const row = document.createElement("div");
-  row.className = "league";
+  const heading = document.createElement("h3");
+  heading.textContent = "League Table";
+  heading.style.fontSize = "26px";
+  heading.style.marginBottom = "4px";
+  box.appendChild(heading);
 
-  const header = document.createElement("div");
-  header.style.display = "flex";
-  header.style.justifyContent = "space-between";
-  header.style.alignItems = "center";
-  header.style.gap = "10px";
+  const subtitle = document.createElement("p");
+  subtitle.textContent = "Your league standings";
+  subtitle.className = "muted";
+  box.appendChild(subtitle);
 
-  const name = document.createElement("strong");
-  name.textContent =
-    player.league_rank + ". " + player.display_name;
+  const scroll = document.createElement("div");
+  scroll.style.overflowX = "auto";
+  scroll.style.border = "1px solid #287b45";
+  scroll.style.borderRadius = "10px";
+  scroll.style.marginTop = "14px";
 
-  const points = document.createElement("span");
-  points.textContent = player.total_points + " points";
+  const table = document.createElement("table");
+  table.style.width = "100%";
+  table.style.minWidth = "560px";
+  table.style.borderCollapse = "collapse";
+  table.style.background = "#081b10";
 
-  const toggle = document.createElement("button");
-  toggle.textContent = "Show predictions";
-  toggle.style.width = "auto";
+  const thead = document.createElement("thead");
+  const headerRow = document.createElement("tr");
 
-  const details = document.createElement("div");
-  details.style.display = "none";
+  ["Pos", "Player", "Points", "Exact Scores", "Correct Results"]
+    .forEach(label => {
+      const th = document.createElement("th");
+      th.textContent = label;
+      th.style.padding = "13px 9px";
+      th.style.background = "#075525";
+      th.style.color = "#ffffff";
+      th.style.textAlign = "center";
+      th.style.borderBottom = "2px solid #35d07f";
+      th.style.whiteSpace = "nowrap";
+      headerRow.appendChild(th);
+    });
 
-  toggle.addEventListener("click", async () => {
-    if (details.style.display === "none") {
-      const matchday = $("predictionMatchday").value;
+  thead.appendChild(headerRow);
+  table.appendChild(thead);
 
-      if (matchday === "all") {
-        details.textContent =
-          "Please select a specific matchday on the Predictions page first.";
-        details.style.display = "block";
-        return;
-      }
+  const tbody = document.createElement("tbody");
 
-      details.textContent = "Loading predictions...";
-      details.style.display = "block";
-      toggle.textContent = "Hide predictions";
+  data.forEach((player, index) => {
+    const row = document.createElement("tr");
 
-      const { data: predictions, error } = await client.rpc(
-        "get_matchday_league_predictions",
-        {
-          p_league_id: leagueId,
-          p_matchday: Number(matchday)
-        }
-      );
+    const position = document.createElement("td");
+    const playerName = document.createElement("td");
+    const points = document.createElement("td");
+    const exact = document.createElement("td");
+    const correct = document.createElement("td");
 
-      if (error) {
-        details.textContent = error.message;
-        return;
-      }
+    const rank = Number(player.league_rank);
 
-      details.replaceChildren();
+    position.textContent =
+      rank === 1 ? "🥇" :
+      rank === 2 ? "🥈" :
+      rank === 3 ? "🥉" : rank;
 
-      const playerPredictions = predictions.filter(
-        prediction => prediction.user_id === player.user_id
-      );
+    playerName.textContent = player.display_name;
+    points.textContent = player.total_points + " pts";
+    exact.textContent = player.exact_scores;
+    correct.textContent = player.correct_results;
 
-      if (playerPredictions.length === 0) {
-        details.textContent = "No predictions found for this matchday.";
-      } else {
-        playerPredictions.forEach(prediction => {
-          const match = document.createElement("p");
+    [position, playerName, points, exact, correct]
+      .forEach(cell => {
+        cell.style.padding = "13px 9px";
+        cell.style.textAlign = "center";
+        cell.style.borderBottom = "1px solid #263f30";
+        cell.style.whiteSpace = "nowrap";
+      });
 
-          match.textContent =
-            prediction.home_team + " " +
-            prediction.predicted_home_goals + " - " +
-            prediction.predicted_away_goals + " " +
-            prediction.away_team;
+    playerName.style.fontWeight = "bold";
+    playerName.style.textAlign = "left";
 
-          details.appendChild(match);
-        });
-      }
-    } else {
-      details.style.display = "none";
-      toggle.textContent = "Show predictions";
+    if (rank === 1) {
+      row.style.background = "#075525";
+      row.style.fontWeight = "bold";
     }
+
+    row.append(position, playerName, points, exact, correct);
+    tbody.appendChild(row);
+
+    const detailsRow = document.createElement("tr");
+    const detailsCell = document.createElement("td");
+    detailsCell.colSpan = 5;
+    detailsCell.style.padding = "10px";
+    detailsCell.style.background = "#101d15";
+
+    const toggle = document.createElement("button");
+    toggle.textContent = "Show predictions";
+    toggle.style.background = "#26382c";
+    toggle.style.color = "#ffffff";
+    toggle.style.margin = "4px 0";
+
+    const details = document.createElement("div");
+    details.style.display = "none";
+    details.style.padding = "12px";
+    details.style.border = "1px solid #35d07f";
+    details.style.borderRadius = "8px";
+    details.style.marginTop = "8px";
+
+    toggle.addEventListener("click", async () => {
+      if (details.style.display === "none") {
+        const matchdaySelect = $("predictionMatchday");
+        const matchday = matchdaySelect
+          ? matchdaySelect.value
+          : "all";
+
+        if (matchday === "all") {
+          details.textContent =
+            "Select a specific matchday on the Predictions page first.";
+          details.style.display = "block";
+          toggle.textContent = "Hide predictions";
+          return;
+        }
+
+        details.textContent = "Loading predictions...";
+        details.style.display = "block";
+        toggle.textContent = "Hide predictions";
+
+        const { data: predictions, error: predictionError } =
+          await client.rpc(
+            "get_matchday_league_predictions",
+            {
+              p_league_id: leagueId,
+              p_matchday: Number(matchday)
+            }
+          );
+
+        if (predictionError) {
+          details.textContent =
+            "Could not load predictions: " + predictionError.message;
+          return;
+        }
+
+        details.replaceChildren();
+
+        const playerPredictions = (predictions || []).filter(
+          prediction => prediction.user_id === player.user_id
+        );
+
+        const playerHeading = document.createElement("h3");
+        playerHeading.textContent =
+          player.display_name + " – Matchday " + matchday;
+        details.appendChild(playerHeading);
+
+        if (playerPredictions.length === 0) {
+          const empty = document.createElement("p");
+          empty.textContent = "No predictions found for this matchday.";
+          details.appendChild(empty);
+        } else {
+          playerPredictions.forEach(prediction => {
+            const match = document.createElement("p");
+
+            match.textContent =
+              prediction.home_team + " " +
+              prediction.predicted_home_goals + " - " +
+              prediction.predicted_away_goals + " " +
+              prediction.away_team;
+
+            match.style.padding = "8px";
+            match.style.borderBottom = "1px solid #263f30";
+            details.appendChild(match);
+          });
+        }
+      } else {
+        details.style.display = "none";
+        toggle.textContent = "Show predictions";
+      }
+    });
+
+    detailsCell.append(toggle, details);
+    detailsRow.appendChild(detailsCell);
+    tbody.appendChild(detailsRow);
   });
 
-  header.append(name, points, toggle);
-  row.append(header, details);
-  box.appendChild(row);
-});
-
-
-    const name = document.createElement("strong");
-    name.textContent =
-      player.league_rank + ". " + player.display_name;
-
-    const points = document.createElement("p");
-    points.textContent = player.total_points + " points";
-
-    const stats = document.createElement("p");
-    stats.className = "muted";
-    stats.textContent =
-      "Exact scores: " + player.exact_scores +
-      " · Correct results: " + player.correct_results;
-
-    row.append(name, points, stats);
-    box.appendChild(row);
-  });
+  table.appendChild(tbody);
+  scroll.appendChild(table);
+  box.appendChild(scroll);
 }
-</script>
-
-<section id="publicLeaguesPage" class="page card" style="display:none;">
-  <h2>Public Leagues</h2>
-
-  <div id="publicLeaguesList">Loading public leagues...</div>
-
-  <button onclick="showDashboard()" class="secondary">
-    Back to Dashboard
-  </button>
-</section>
-
-<script>
 async function editLeague(league) {
   if (!currentLeagueIsAdmin) {
     alert("Only league admins can edit this league.");
