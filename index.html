@@ -860,7 +860,10 @@ awayInput.value = saved ? saved.predicted_away_goals : "";
 styleScoreInput(awayInput);
 
 scoreArea.append(homeInput, colon, awayInput);
-
+scoreArea.style.width = "max-content";
+scoreArea.style.justifySelf = "end";
+scoreArea.style.flexWrap = "nowrap";
+scoreArea.style.gap = "8px";
 const saveButton = document.createElement("button");
 saveButton.textContent = saved ? "Update Prediction" : "Save Prediction";
 
