@@ -469,83 +469,52 @@ async function loadLeagues() {
   });
 }
 
+
+
+<script>
 async function createLeague() {
-  const user = await getCurrentUser();
+  try {
+    const user = await getCurrentUser();
 
-  if (!user) {
-    showPage("authPage");
-    return;
+    if (!user) {
+      alert("Please log in first.");
+      showPage("authPage");
+      return;
+    }
+
+    const name = $("newLeagueName").value.trim();
+
+    if (!name) {
+      alert("Please enter a league name.");
+      return;
+    }
+
+    const { data: newLeagueId, error } = await client.rpc(
+      "create_league",
+      {
+        p_name: name,
+        p_league_type: $("newLeagueType").value,
+        p_is_private: $("newLeaguePrivacy").value === "true"
+      }
+    );
+
+    if (error) {
+      alert("Could not create league: " + error.message);
+      return;
+    }
+
+    $("newLeagueName").value = "";
+
+    alert("League created successfully!");
+
+    await loadLeagues();
+
+  } catch (error) {
+    alert("Unexpected error: " + error.message);
   }
-
-  const name = $("newLeagueName").value.trim();
-
-  if (!name) {
-    alert("Please enter a league name.");
-    return;
-  }
-  const { data: authCheck, error: authError } =
-  await client.rpc("debug_app_auth");
-
-alert(
-  authError
-    ? "Auth check failed: " + authError.message
-    : JSON.stringify(authCheck, null, 2)
-);
-const { data: sessionData } = await client.auth.getSession();
-
-alert(
-  "User ID: " + user.id +
-  "\nCreator ID: " + user.id +
-  "\nSession: " +
-  (sessionData.session ? "Authenticated" : "Missing")
-);
- alert(
-  "Creator ID being sent: " + user.id
-); 
-  const { data, error } = await client
-    .from("leagues")
-    .insert({
-  name,
-  creator_id: user.id,
-  league_type: $("newLeagueType").value,
-  is_private: $("newLeaguePrivacy").value === "true"
-})
-    .select()
-    .single();
-
-  if (error) {
-    alert("Could not create league: " + error.message);
-    return;
-  }
-
-  $("newLeagueName").value = "";
-
-  alert("League created successfully!");
-
-  await loadLeagues();
 }
 </script>
 
-<section id="leagueDetailPage" class="page card" style="display:none;">
-  <h2 id="leagueTitle">League</h2>
-
-  <p id="leagueRole" class="muted"></p>
-
-  <div id="leagueAdminControls"></div>
-
-  <h3>Leaderboard</h3>
-  <p class="muted">
-    Select a matchday on the Predictions page to expand a player's predictions.
-  </p>
-
-  <div id="leagueLeaderboard">Loading leaderboard...</div>
-
-  <button onclick="showLeagues()" class="secondary">
-    Back to My Leagues
-  </button>
-</section>
-
-<script>
 let currentLeagueId = null;
 let currentLeagueIsAdmin = false;
 
