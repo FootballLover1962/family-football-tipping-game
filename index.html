@@ -178,7 +178,10 @@ async function loadLeagues() {
   }
 
   $("leagueList").replaceChildren();
-
+  const publicButton = document.createElement("button");
+publicButton.textContent = "Browse Public Leagues";
+publicButton.addEventListener("click", loadPublicLeagues);
+$("leagueList").appendChild(publicButton);
   const privateLeagueButton = document.createElement("button");
   privateLeagueButton.textContent = "Join a Private League";
   privateLeagueButton.addEventListener("click", requestPrivateLeague);
@@ -630,6 +633,93 @@ try {
       showLogin();
     }
   });
+  async function loadPublicLeagues() {
+  $("leagueList").textContent = "Loading public leagues...";
+
+  const { data: leagues, error } = await client.rpc(
+    "list_public_leagues"
+  );
+
+  if (error) {
+    alert("Could not load public leagues: " + error.message);
+    loadLeagues();
+    return;
+  }
+
+  $("leagueList").replaceChildren();
+
+  const backButton = document.createElement("button");
+  backButton.textContent = "Back to My Leagues";
+  backButton.addEventListener("click", loadLeagues);
+  $("leagueList").appendChild(backButton);
+
+  if (!leagues || leagues.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "No public leagues available.";
+    $("leagueList").appendChild(message);
+    return;
+  }
+
+  const { data: membershipData, error: membershipError } =
+    await client
+      .from("league_members")
+      .select("league_id");
+
+  if (membershipError) {
+    alert("Could not check memberships: " + membershipError.message);
+    return;
+  }
+
+  const joinedIds = new Set(
+    (membershipData || []).map(item => item.league_id)
+  );
+
+  leagues.forEach(league => {
+    const item = document.createElement("div");
+    item.className = "league";
+
+    const name = document.createElement("strong");
+    name.textContent = league.name;
+
+    const details = document.createElement("p");
+    details.className = "muted";
+    details.textContent =
+      (league.league_type === "season" ? "Full season" : "Matchday") +
+      " · Public";
+
+    item.append(name, details);
+
+    if (joinedIds.has(league.id)) {
+      const status = document.createElement("p");
+      status.textContent = "Already joined";
+      item.appendChild(status);
+    } else {
+      const joinButton = document.createElement("button");
+      joinButton.textContent = "Join League";
+
+      joinButton.addEventListener("click", async () => {
+        joinButton.disabled = true;
+
+        const { error } = await client.rpc("join_public_league", {
+          p_league_id: league.id
+        });
+
+        if (error) {
+          alert("Could not join league: " + error.message);
+          joinButton.disabled = false;
+          return;
+        }
+
+        alert("You have joined " + league.name + "!");
+        loadPublicLeagues();
+      });
+
+      item.appendChild(joinButton);
+    }
+
+    $("leagueList").appendChild(item);
+  });
+  }
 </script>
 </body>
 </html>
