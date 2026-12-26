@@ -285,7 +285,8 @@ if (!membership) {
   alert("No membership found for user: " + currentUser.id);
   return;
 }
-const isAdmin = membership.role === "admin";
+const isAdmin =
+  String(membership.role).trim().toLowerCase() === "admin";
   $("leagueList").replaceChildren();
 console.log("League role:", membership.role);
   const heading = document.createElement("h2");
