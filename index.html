@@ -312,6 +312,35 @@ if (isAdmin) {
   back.textContent = "Back to leagues";
   back.addEventListener("click", loadLeagues);
   $("leagueList").append(heading, details, message, back);
+  const leaderboardHeading = document.createElement("h3");
+leaderboardHeading.textContent = "League Leaderboard";
+$("leagueList").appendChild(leaderboardHeading);
+
+const leaderboardBox = document.createElement("div");
+leaderboardBox.textContent = "Loading leaderboard...";
+$("leagueList").appendChild(leaderboardBox);
+
+const { data: leaderboard, error: leaderboardError } = await client
+  .rpc("get_league_prediction_leaderboard", {
+    p_league_id: leagueId
+  });
+
+if (leaderboardError) {
+  leaderboardBox.textContent =
+    "Could not load leaderboard: " + leaderboardError.message;
+} else {
+  leaderboardBox.replaceChildren();
+
+  leaderboard.forEach((player) => {
+    const row = document.createElement("p");
+    row.textContent =
+      player.league_rank + ". " +
+      player.display_name +
+      " — " + player.total_points + " points";
+
+    leaderboardBox.appendChild(row);
+  });
+}
   if (isAdmin && league.is_private) {
   const requestsHeading = document.createElement("h3");
   requestsHeading.textContent = "Pending Join Requests";
