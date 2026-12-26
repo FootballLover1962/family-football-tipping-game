@@ -333,95 +333,94 @@ if (leaderboardError) {
   leaderboardBox.replaceChildren();
 
   leaderboard.forEach((player) => {
-    const row = document.createElement("p");
-    row.textContent =
-      player.league_rank + ". " +
-      player.display_name +
-      " — " + player.total_points + " points";
+  const playerContainer = document.createElement("div");
+  playerContainer.style.borderBottom = "1px solid #26382c";
+  playerContainer.style.padding = "12px 0";
 
-    leaderboardBox.appendChild(row);
-  });
-}
-  if (isAdmin && league.is_private) {
-  const requestsHeading = document.createElement("h3");
-  requestsHeading.textContent = "Pending Join Requests";
-  $("leagueList").appendChild(requestsHeading);
+  const row = document.createElement("div");
+  row.style.display = "flex";
+  row.style.alignItems = "center";
+  row.style.justifyContent = "space-between";
 
-  const { data: requests, error: requestsError } = await client
-    .from("league_join_requests")
-    .select("id, user_id, requested_at")
-    .eq("league_id", leagueId)
-    .eq("status", "pending")
-    .order("requested_at", { ascending: true });
+  const name = document.createElement("strong");
+  name.textContent =
+    player.league_rank + ". " + player.display_name;
+  name.style.color = "#35d07f";
 
-  if (requestsError) {
-    alert("Could not load join requests: " + requestsError.message);
-  } else if (!requests || requests.length === 0) {
-    const emptyMessage = document.createElement("p");
-    emptyMessage.textContent = "No pending requests.";
-    $("leagueList").appendChild(emptyMessage);
-  } else {
-    const userIds = [...new Set(requests.map(request => request.user_id))];
+  const points = document.createElement("span");
+  points.textContent = player.total_points + " points";
 
-    const { data: profiles, error: profilesError } = await client
-      .from("profiles")
-      .select("id, display_name")
-      .in("id", userIds);
+  const toggle = document.createElement("button");
+  toggle.textContent = "+";
 
-    if (profilesError) {
-      alert("Could not load requester names: " + profilesError.message);
+  const predictionsBox = document.createElement("div");
+  predictionsBox.style.display = "none";
+  predictionsBox.style.padding = "10px 0";
+
+  toggle.addEventListener("click", async () => {
+    if (predictionsBox.style.display === "none") {
+      predictionsBox.style.display = "block";
+      toggle.textContent = "−";
+
+      const selectedDay = $("predictionMatchday").value;
+
+      if (selectedDay === "all") {
+        predictionsBox.textContent =
+          "Please select a specific matchday on the Predictions page first.";
+        return;
+      }
+
+      if (!predictionsBox.dataset.loaded) {
+        predictionsBox.textContent = "Loading predictions...";
+
+        const { data, error } = await client.rpc(
+          "get_matchday_league_predictions",
+          {
+            p_league_id: leagueId,
+            p_matchday: Number(selectedDay)
+          }
+        );
+
+        if (error) {
+          predictionsBox.textContent =
+            "Could not load predictions: " + error.message;
+          return;
+        }
+
+        predictionsBox.replaceChildren();
+
+        const playerPredictions = data.filter(
+          prediction => prediction.user_id === player.user_id
+        );
+
+        if (playerPredictions.length === 0) {
+          predictionsBox.textContent = "No predictions found.";
+        } else {
+          playerPredictions.forEach(prediction => {
+            const match = document.createElement("p");
+            match.textContent =
+              prediction.home_team + " " +
+              prediction.predicted_home_goals + " - " +
+              prediction.predicted_away_goals + " " +
+              prediction.away_team;
+
+            predictionsBox.appendChild(match);
+          });
+        }
+
+        predictionsBox.dataset.loaded = "true";
+      }
     } else {
-      const names = new Map(
-        (profiles || []).map(profile => [profile.id, profile.display_name])
-      );
-
-      requests.forEach(request => {
-        const item = document.createElement("div");
-        const requester = document.createElement("span");
-        requester.textContent = names.get(request.user_id) || "Family member";
-
-        const approve = document.createElement("button");
-        approve.textContent = "Approve";
-        approve.addEventListener("click", async () => {
-          const { error } = await client.rpc(
-            "approve_league_join_request",
-            { p_request_id: request.id }
-          );
-
-          if (error) {
-            alert("Could not approve request: " + error.message);
-            return;
-          }
-
-          alert("Member approved!");
-          await openLeague(leagueId);
-        });
-
-        const reject = document.createElement("button");
-        reject.textContent = "Reject";
-        reject.addEventListener("click", async () => {
-          const { error } = await client.rpc(
-            "reject_league_join_request",
-            { p_request_id: request.id }
-          );
-
-          if (error) {
-            alert("Could not reject request: " + error.message);
-            return;
-          }
-
-          alert("Request rejected.");
-          await openLeague(leagueId);
-        });
-
-        item.append(requester, approve, reject);
-        $("leagueList").appendChild(item);
-      });
+      predictionsBox.style.display = "none";
+      toggle.textContent = "+";
     }
-  }
-  }
-}
+  });
 
+  row.append(name, points, toggle);
+  playerContainer.append(row, predictionsBox);
+  leaderboardBox.appendChild(playerContainer);
+});
+}
 async function editLeague(league) {
   const newName = prompt("League name:", league.name);
   if (newName === null) return;
