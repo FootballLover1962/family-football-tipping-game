@@ -487,6 +487,7 @@ const { data: sessionData } = await client.auth.getSession();
 
 alert(
   "User ID: " + user.id +
+  "\nCreator ID: " + user.id +
   "\nSession: " +
   (sessionData.session ? "Authenticated" : "Missing")
 );
