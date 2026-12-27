@@ -158,7 +158,45 @@ async function editLeague(league){if(!currentLeagueIsAdmin)return alert('Only th
 async function loadLeagueLeaderboard(leagueId){const box=$('leagueLeaderboard');box.textContent='Loading league table...';const {data,error}=await client.rpc('get_league_prediction_leaderboard',{p_league_id:leagueId});if(error){box.textContent='Could not load leaderboard: '+error.message;return;}box.replaceChildren();const heading=document.createElement('h2');heading.textContent='League Table';box.appendChild(heading);if(!data?.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No players in this league yet.';box.appendChild(empty);return;}const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table');const thead=document.createElement('thead');const tr=document.createElement('tr');['Position','Player','Points','Exact scores','Correct results'].forEach(t=>{const th=document.createElement('th');th.textContent=t;tr.appendChild(th);});thead.appendChild(tr);table.appendChild(thead);const tbody=document.createElement('tbody');data.forEach(player=>{const row=document.createElement('tr');const rank=Number(player.league_rank);if(rank===1)row.className='leader';const vals=[rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':rank,player.display_name||'Player',Number(player.total_points||0)+' pts',player.exact_scores||0,player.correct_results||0];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1)td.className='player';row.appendChild(td);});tbody.appendChild(row);});table.appendChild(tbody);wrap.appendChild(table);box.appendChild(wrap);const note=document.createElement('p');note.className='muted';note.textContent='Standings use the league scoring data currently recorded in Supabase.';box.appendChild(note);}
 
 async function loadJoinRequests(leagueId){const section=$('joinRequestsSection'),box=$('joinRequestsList');if(!currentLeagueIsAdmin){section.classList.add('hidden');return;}section.classList.remove('hidden');box.textContent='Loading requests...';const {data:requests,error}=await client.from('league_join_requests').select('id,user_id,requested_at').eq('league_id',leagueId).eq('status','pending').order('requested_at');if(error){box.textContent=error.message;return;}box.replaceChildren();if(!requests?.length){box.textContent='There are no pending requests.';return;}requests.forEach(request=>{const card=document.createElement('div');card.className='league-card';const label=document.createElement('p');label.textContent='Member request · '+new Date(request.requested_at).toLocaleString();const approve=document.createElement('button');approve.textContent='Approve';approve.addEventListener('click',()=>reviewJoinRequest(request,'approved',leagueId));const reject=document.createElement('button');reject.textContent='Reject';reject.className='secondary';reject.addEventListener('click',()=>reviewJoinRequest(request,'rejected',leagueId));card.append(label,approve,reject);box.appendChild(card);});}
-async function reviewJoinRequest(request,status,leagueId){if(!currentLeagueIsAdmin)return alert('Only the league administrator can review requests.');const user=await getCurrentUser();if(!user)return alert('Please log in again.');const {error}=await client.from('league_join_requests').update({status,reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq('id',request.id).eq('status','pending');if(error){alert('Could not review request: '+error.message);return;}if(status==='approved'){const {error:joinError}=await client.from('league_members').upsert({league_id:leagueId,user_id:request.user_id,role:'member'},{onConflict:'league_id,user_id'});if(joinError){alert('Request reviewed, but membership could not be added: '+joinError.message);await loadJoinRequests(leagueId);return;}}await loadJoinRequests(leagueId);await loadLeagueLeaderboard(leagueId);}
+
+async function reviewJoinRequest(request,status,leagueId){
+  if(!currentLeagueIsAdmin)
+    return alert('Only the league administrator can review requests.');
+
+  if(status==='approved'){
+    const {data,error}=await client.rpc(
+      'approve_private_league_join',
+      {p_request_id:request.id}
+    );
+
+    if(error){
+      alert('Could not approve request: '+error.message);
+      return;
+    }
+  } else {
+    const user=await getCurrentUser();
+    if(!user)return alert('Please log in again.');
+
+    const {error}=await client
+      .from('league_join_requests')
+      .update({
+        status:'rejected',
+        reviewed_at:new Date().toISOString(),
+        reviewed_by:user.id
+      })
+      .eq('id',request.id)
+      .eq('status','pending');
+
+    if(error){
+      alert('Could not reject request: '+error.message);
+      return;
+    }
+  }
+
+  alert(status==='approved'?'Member approved successfully.':'Request rejected.');
+  await loadJoinRequests(leagueId);
+  await loadLeagueLeaderboard(leagueId);
+}
 
 async function showPublicLeagues(){if(!await requireUser())return;showPage('publicLeaguesPage');await loadPublicLeagues();}
 async function loadPublicLeagues(){const box=$('publicLeaguesList'),user=await getCurrentUser();box.textContent='Loading public leagues...';if(!user)return;const {data:leagues,error}=await client.from('leagues').select('id,name,league_type,is_private,created_at').eq('is_private',false).order('created_at',{ascending:false});if(error){box.textContent=error.message;return;}const {data:memberships,error:memberError}=await client.from('league_members').select('league_id').eq('user_id',user.id);if(memberError){box.textContent=memberError.message;return;}box.replaceChildren();if(!leagues?.length){box.innerHTML='<div class="empty">No public leagues are available.</div>';return;}leagues.forEach(league=>{const card=document.createElement('div');card.className='league-card';const title=document.createElement('h3');title.textContent=league.name;const desc=document.createElement('p');desc.className='muted';desc.textContent=league.league_type==='season'?'Season league':'Matchday league';card.append(title,desc);const joined=memberships.some(m=>m.league_id===league.id);if(joined){const p=document.createElement('p');p.className='success';p.textContent='You are already a member.';card.appendChild(p);}else{const btn=document.createElement('button');btn.textContent='Join League';btn.addEventListener('click',async()=>{btn.disabled=true;const {error:joinError}=await client.from('league_members').insert({league_id:league.id,user_id:user.id,role:'member'});if(joinError){btn.disabled=false;alert('Could not join league: '+joinError.message);return;}await loadPublicLeagues();});card.appendChild(btn);}box.appendChild(card);});}
