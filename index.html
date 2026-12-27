@@ -25,7 +25,26 @@
     .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:560px;background:#0b160f}th{background:#075525;color:white;text-align:center;padding:12px 9px;border-bottom:2px solid var(--green);white-space:nowrap;font-size:13px}td{padding:12px 9px;text-align:center;border-bottom:1px solid #263f30;white-space:nowrap;font-size:14px}td.player{text-align:left;font-weight:700}tr.leader{background:#075525;font-weight:800}
     .pill{display:inline-block;padding:4px 9px;border-radius:20px;background:#203d2a;color:var(--green);font-size:12px;font-weight:700}.split{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.empty{padding:16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
     .hidden{display:none!important}hr{border:0;border-top:1px solid var(--line);margin:18px 0}
-    @media(min-width:700px){.nav{grid-template-columns:repeat(7,minmax(0,1fr))}.container{padding-top:26px}.card{padding:21px}}
+    @media(min-width:700px){.container{padding-top:26px}.card{padding:21px}}
+
+    /* Premier League-inspired mobile layout, using the Family Football green palette */
+    .bottom-nav{position:sticky;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:18px -12px -40px;padding:8px 8px max(8px,env(safe-area-inset-bottom));background:#080d0af2;border-top:1px solid var(--line);backdrop-filter:blur(12px)}
+    .bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:54px;margin:0;padding:5px 2px;background:transparent;color:var(--muted);border:0;border-radius:12px;font-size:11px;font-weight:700}
+    .bottom-nav button:focus,.bottom-nav button:hover{background:var(--panel2);color:var(--green)}
+    .nav-icon{font-size:22px;line-height:1.1;color:var(--green)}
+    .profile-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .fantasyLeaderboardPanel,.match-card{scroll-margin-bottom:90px}
+    .table-wrap{border-radius:14px;box-shadow:0 6px 20px #0002}
+    #fantasyLeaderboardPanel .table-wrap{border:0;overflow:visible}
+    #fantasyLeaderboardPanel table{min-width:0;width:100%;background:transparent}
+    #fantasyLeaderboardPanel th{background:transparent;color:var(--muted);border-bottom:1px solid var(--line);font-size:12px;padding:9px 5px}
+    #fantasyLeaderboardPanel td{padding:13px 5px;font-size:13px;border-bottom:1px solid var(--line)}
+    #fantasyLeaderboardPanel td.player{max-width:1px;overflow:hidden;text-overflow:ellipsis}
+    #fantasyLeaderboardPanel tr.leader{background:linear-gradient(100deg,#08783b,#35d07f);color:#061009}
+    #fantasyLeaderboardPanel tr.leader td{border-color:#35d07f}
+    @media(min-width:700px){.bottom-nav{position:static;grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0;padding:0;background:transparent;border:0;backdrop-filter:none}.bottom-nav button{flex-direction:row;gap:8px;min-height:44px;background:var(--panel2);color:var(--text);font-size:13px}.nav-icon{font-size:18px}}
+    @media(max-width:699px){body{padding-bottom:72px}.container{padding-bottom:12px}.card{border-radius:16px;padding:14px}.match-card{border-radius:14px}.brand{padding:4px 2px}.brand h1{font-size:25px}.brand-mark{font-size:10px}.grid{grid-template-columns:1fr 1fr;gap:8px}#fantasyLeaderboardPanel td:first-child{width:42px}#fantasyLeaderboardPanel td:last-child{font-weight:800}#fantasyLeaderboardPanel th:first-child,#fantasyLeaderboardPanel th:last-child{white-space:nowrap}}
+
   </style>
 </head>
 <body>
@@ -41,8 +60,12 @@
   </section>
 
   <div id="appShell" class="hidden">
-    <nav class="nav" aria-label="Main navigation">
-      <button onclick="showDashboard()">Dashboard</button><button onclick="showPredictions()">Predictions</button><button onclick="showFixtures()">Fixtures</button><button onclick="showLeagues()">My Leagues</button><button onclick="showPublicLeagues()">Public Leagues</button><button onclick="showFantasy()">Fantasy</button><button onclick="showProfile()">Profile</button>
+    <nav class="nav bottom-nav" aria-label="Main navigation">
+      <button onclick="showDashboard()"><span class="nav-icon">▤</span><span>Latest</span></button>
+      <button onclick="showFantasy()"><span class="nav-icon">♧</span><span>Fantasy</span></button>
+      <button onclick="showPredictions()"><span class="nav-icon">♛</span><span>Predictions</span></button>
+      <button onclick="showLeagues()"><span class="nav-icon">⌕</span><span>Leagues</span></button>
+      <button onclick="showProfile()"><span class="nav-icon">•••</span><span>More</span></button>
     </nav>
 
     <section id="dashboardPage" class="page">
@@ -53,7 +76,7 @@
       <div class="card"><h3>Competition notice</h3><p class="muted">This is a free, points-only family competition. No deposits, cash pots or cash payouts.</p><button class="secondary" onclick="logout()">Log out</button></div>
     </section>
 
-    <section id="profilePage" class="page card"><h2>My Profile</h2><label for="displayName">Display name</label><input id="displayName" maxlength="40" placeholder="Your display name"><label for="favouriteClub">Favourite Premier League club</label><input id="favouriteClub" maxlength="60" placeholder="Your favourite club"><button onclick="saveProfile()">Save Profile</button><p id="profileMessage" class="status"></p><button class="secondary" onclick="showDashboard()">Back to Dashboard</button></section>
+    <section id="profilePage" class="page card"><h2>My Profile</h2><label for="displayName">Display name</label><input id="displayName" maxlength="40" placeholder="Your display name"><label for="favouriteClub">Favourite Premier League club</label><input id="favouriteClub" maxlength="60" placeholder="Your favourite club"><button onclick="saveProfile()">Save Profile</button><p id="profileMessage" class="status"></p><div class="profile-shortcuts"><button class="secondary" onclick="showFixtures()">Fixtures</button><button class="secondary" onclick="showPublicLeagues()">Explore Public Leagues</button></div><button class="secondary" onclick="logout()">Log out</button></section>
 
     <section id="leaguesPage" class="page card"><h2>My Leagues</h2>
       <div class="match-card"><h3>Join a Private League</h3><p class="muted">Enter the invitation code shared by the league administrator. Your request will be sent for approval.</p><label for="privateInviteCode">Invitation code</label><input id="privateInviteCode" maxlength="40" autocomplete="off" placeholder="Enter invitation code" style="text-transform:uppercase"><button onclick="requestPrivateLeagueJoin()">Request to Join</button><p id="privateJoinMessage" class="status" aria-live="polite"></p></div>
