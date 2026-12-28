@@ -99,7 +99,7 @@
 
     <section id="dashboardPage" class="page">
       <div class="card"><div class="split"><div><div class="eyebrow">YOUR COMPETITION</div><h2>Dashboard</h2><p id="welcomeMessage" class="muted"></p></div><span class="pill">2026/27 SEASON</span></div>
-        <div class="grid"><div class="match-card"><h3>Predictions</h3><p class="muted">Make your score predictions before the matchday deadline.</p><button onclick="showPredictions()">Make Predictions</button></div><div class="match-card"><h3>Your Leagues</h3><p class="muted">Open your leagues and follow the standings.</p><button onclick="showLeagues()">View Leagues</button></div><div class="match-card"><h3>Fixtures</h3><p class="muted">Check upcoming fixtures and completed results.</p><button onclick="showFixtures()">View Fixtures</button></div><div class="match-card"><h3>Fantasy</h3><p class="muted">Build your 15-player squad, choose your captain and follow your fantasy points.</p><button onclick="showFantasy()">Open Fantasy</button></div></div>
+        <div class="grid"><div class="match-card"><h3>Predictions</h3><p class="muted">Make your score predictions before the matchday deadline.</p><button onclick="showPredictions()">Make Predictions</button></div><div class="match-card"><h3>Your Leagues</h3><p class="muted">Open your leagues and follow the standings.</p><button onclick="showLeagues()">View Leagues</button></div><div class="match-card"><h3>Fixtures</h3><p class="muted">Check upcoming fixtures and completed results.</p><button onclick="showFixtures()">View Fixtures</button></div><div class="match-card"><h3>Fantasy</h3><p class="muted">Build your 15-player squad, choose your captain and follow your fantasy points.</p><button onclick="showFantasy()">Open Fantasy</button></div><div class="match-card"><h3>Competition Centre</h3><p class="muted">Explore awards, statistics, live centre, chat, history and the Super Cup.</p><button onclick="showPage('competitionHubPage')">Open Competition Centre</button></div></div>
       </div>
       <div class="card"><h3>Next fixtures</h3><div id="dashboardFixtures" class="muted">Loading fixtures...</div></div>
       <div class="card"><h3>Competition notice</h3><p class="muted">This is a free, points-only family competition. No deposits, cash pots or cash payouts.</p><button class="secondary" onclick="logout()">Log out</button></div>
@@ -138,6 +138,28 @@
       <div class="match-card"><h3>Matchday Fantasy Points</h3><div id="fantasyPointsPanel" class="muted">Select a matchday to view any points already recorded.</div></div>
       <div class="match-card"><div class="split"><h3>Fantasy Leaderboards</h3><span class="pill">2026/27</span></div><div class="grid"><button id="fantasyMatchdayBoardButton" type="button">Matchday Leaderboard</button><button id="fantasySeasonBoardButton" class="secondary" type="button">Season Leaderboard</button></div><div id="fantasyLeaderboardPanel" class="muted" aria-live="polite">Loading Fantasy leaderboard...</div></div>
       <button class="secondary" onclick="showDashboard()">Back to Dashboard</button>
+    </section>
+
+    <section id="competitionHubPage" class="page">
+      <div class="card"><div class="eyebrow">FAMILY FOOTBALL</div><h2>Competition Centre</h2><p class="muted">All planned competition areas in one place. Existing connected areas continue to use your current Supabase data. New areas are laid out here and will be connected in the database stages.</p><button class="secondary" onclick="showDashboard()">← Back to Dashboard</button></div>
+      <div class="grid">
+        <div class="match-card"><h3>Live Match Centre</h3><p class="muted">Live scores, match status, key events and matchday progress.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Bonus Predictions</h3><p class="muted">Top scorer, top assister, most saves and matchday player-of-the-week picks.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Player Statistics</h3><p class="muted">Appearances, minutes, goals, assists, clean sheets, saves and fantasy points.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Transfers</h3><p class="muted">Review your squad, available budget and player changes before submission deadlines.</p><button onclick="showFantasy()">Open Fantasy Squad</button></div>
+        <div class="match-card"><h3>Trophy Cabinet</h3><p class="muted">Your matchday wins, monthly awards and season achievements.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Monthly Awards</h3><p class="muted">Monthly leaderboards and award winners across the competition.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Prediction History</h3><p class="muted">Review submitted score predictions, results and points earned.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Head-to-Head</h3><p class="muted">Compare records and points against another league member.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>League Chat</h3><p class="muted">Discuss matchdays with members of your private or public leagues.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>League Activity</h3><p class="muted">Recent joins, predictions, results, awards and league announcements.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Notifications</h3><p class="muted">Match reminders, result updates, league invitations and award announcements.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Super Cup</h3><p class="muted">End-of-season top-eight competition using the agreed combined scoring format.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Custom League Rules</h3><p class="muted">Admin proposals, member voting and next-matchday rule changes.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Matchday Awards</h3><p class="muted">Winner announcements, tie handling and shareable result summaries.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Admin & Appeals</h3><p class="muted">League administration, member review, suspension notices and appeal workflow.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Shareable Results</h3><p class="muted">Create compact matchday and season result cards for sharing.</p><span class="pill">Database connection next</span></div>
+      </div>
     </section>
   </div>
 </div>
