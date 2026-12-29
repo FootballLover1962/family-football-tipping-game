@@ -150,15 +150,42 @@
         <div class="match-card"><h3>Trophy Cabinet</h3><p class="muted">Your matchday wins, monthly awards and season achievements.</p><span class="pill">Database connection next</span></div>
         <div class="match-card"><h3>Monthly Awards</h3><p class="muted">Monthly leaderboards and award winners across the competition.</p><span class="pill">Database connection next</span></div>
         <div class="match-card"><h3>Prediction History</h3><p class="muted">Review submitted score predictions, results and points earned.</p><span class="pill">Database connection next</span></div>
-        <div class="match-card"><h3>Head-to-Head</h3><p class="muted">Compare records and points against another league member.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Head-to-Head</h3><p class="muted">Challenge another member and compare matchday points.</p><button onclick="showCompetitionTools('h2h')">Open Head-to-Head</button></div>
         <div class="match-card"><h3>League Chat</h3><p class="muted">Discuss matchdays with members of your private or public leagues.</p><span class="pill">Database connection next</span></div>
         <div class="match-card"><h3>League Activity</h3><p class="muted">Recent joins, predictions, results, awards and league announcements.</p><span class="pill">Database connection next</span></div>
         <div class="match-card"><h3>Notifications</h3><p class="muted">Match reminders, result updates, league invitations and award announcements.</p><span class="pill">Database connection next</span></div>
         <div class="match-card"><h3>Super Cup</h3><p class="muted">End-of-season top-eight competition using the agreed combined scoring format.</p><span class="pill">Database connection next</span></div>
-        <div class="match-card"><h3>Custom League Rules</h3><p class="muted">Admin proposals, member voting and next-matchday rule changes.</p><span class="pill">Database connection next</span></div>
+        <div class="match-card"><h3>Custom League Rules</h3><p class="muted">Submit rule proposals and vote. Approved proposals are recorded for review.</p><button onclick="showCompetitionTools('rules')">Open League Voting</button></div>
         <div class="match-card"><h3>Matchday Awards</h3><p class="muted">Winner announcements, tie handling and shareable result summaries.</p><span class="pill">Database connection next</span></div>
         <div class="match-card"><h3>Admin & Appeals</h3><p class="muted">League administration, member review, suspension notices and appeal workflow.</p><span class="pill">Database connection next</span></div>
         <div class="match-card"><h3>Shareable Results</h3><p class="muted">Create compact matchday and season result cards for sharing.</p><span class="pill">Database connection next</span></div>
+      </div>
+    </section>
+
+    <section id="competitionToolsPage" class="page">
+      <div class="card">
+        <button class="secondary" onclick="showPage('competitionHubPage')">← Back to Competition Centre</button>
+        <div class="eyebrow">LEAGUE FEATURES</div><h2>League Voting & Head-to-Head</h2>
+        <label for="competitionLeagueSelect">Choose a league</label>
+        <select id="competitionLeagueSelect"><option value="">Loading your leagues...</option></select>
+        <p id="competitionToolsMessage" class="status" aria-live="polite"></p>
+      </div>
+      <div class="card" id="h2hPanel">
+        <h2>Head-to-Head Challenges</h2>
+        <p class="muted">Challenge a member of this league for a matchday. Scores combine prediction points and Fantasy points.</p>
+        <label for="h2hOpponent">Choose opponent</label><select id="h2hOpponent"><option value="">Choose a league member</option></select>
+        <div class="grid"><div><label for="h2hSeason">Season</label><input id="h2hSeason" value="2026/27" readonly></div><div><label for="h2hMatchday">Matchday</label><select id="h2hMatchday"></select></div></div>
+        <button id="h2hCreateButton" onclick="createHeadToHeadChallenge()">Send Challenge</button>
+        <p id="h2hMessage" class="status" aria-live="polite"></p>
+        <h3>Your Challenges</h3><div id="h2hChallengeList" class="muted">Choose a league to load challenges.</div>
+      </div>
+      <div class="card" id="rulesPanel">
+        <h2>Custom League Rules</h2>
+        <p class="muted">Members can propose rule changes. At least 60% of all league members must approve. Non-voters count as not approving. Approval is recorded for the next-matchday review; scoring rules are not changed automatically.</p>
+        <label for="ruleProposalTitle">Proposal title</label><input id="ruleProposalTitle" maxlength="100" placeholder="Short title for the proposed change">
+        <label for="ruleProposalDetails">Describe the proposed change</label><textarea id="ruleProposalDetails" maxlength="3000" rows="4" placeholder="Explain the rule change clearly"></textarea>
+        <button onclick="createRuleProposal()">Submit Proposal</button><p id="ruleProposalMessage" class="status" aria-live="polite"></p>
+        <h3>Open and Previous Proposals</h3><div id="ruleProposalList" class="muted">Choose a league to load proposals.</div>
       </div>
     </section>
   </div>
@@ -181,6 +208,8 @@ let fantasyCurrentSquad = null;
 let fantasyCurrentSquadPlayers = [];
 let fantasyReadOnly = false;
 let fantasyActivePosition = 'GK';
+let competitionLeagueRows = [];
+let competitionMembers = [];
 
 function message(id, text, type='') { const el=$(id); if(el){el.textContent=text;el.className='status '+type;} }
 function showPage(id) { document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); const page=$(id); if(page) page.classList.add('active'); }
@@ -364,6 +393,131 @@ $('fantasyMatchdayBoardButton').addEventListener('click',()=>loadFantasyLeaderbo
 $('fantasySeasonBoardButton').addEventListener('click',()=>loadFantasyLeaderboard('season'));
 $('fantasySaveDraft').addEventListener('click',()=>saveFantasySquad(false));
 $('fantasySubmitSquad').addEventListener('click',()=>{if(confirm('Submit and lock this Fantasy squad for the selected matchday?'))saveFantasySquad(true);});
+
+
+async function showCompetitionTools(section='h2h'){
+  if(!await requireUser())return;
+  showPage('competitionToolsPage');
+  $('h2hPanel').classList.toggle('hidden',section==='rules');
+  $('rulesPanel').classList.toggle('hidden',section==='h2h');
+  $('competitionToolsMessage').textContent='Loading your leagues...';
+  const select=$('competitionLeagueSelect');
+  const {data:memberships,error:memberError}=await client.from('league_members').select('league_id').eq('user_id',(await getCurrentUser()).id);
+  if(memberError){$('competitionToolsMessage').textContent='Could not load memberships: '+memberError.message;return;}
+  if(!memberships?.length){select.innerHTML='<option value="">You have not joined any leagues</option>';$('competitionToolsMessage').textContent='Join a league first to use these features.';return;}
+  const ids=[...new Set(memberships.map(x=>x.league_id))];
+  const {data:leagues,error}=await client.from('leagues').select('id,name').in('id',ids).order('name');
+  if(error){$('competitionToolsMessage').textContent='Could not load leagues: '+error.message;return;}
+  competitionLeagueRows=leagues||[];select.replaceChildren();
+  competitionLeagueRows.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=l.name;select.appendChild(o);});
+  select.onchange=()=>loadCompetitionLeagueFeatures();
+  $('h2hMatchday').replaceChildren();
+  for(let day=1;day<=38;day++){const o=document.createElement('option');o.value=String(day);o.textContent='Matchday '+day;$('h2hMatchday').appendChild(o);}
+  $('competitionToolsMessage').textContent='';
+  await loadCompetitionLeagueFeatures();
+}
+
+async function loadCompetitionLeagueFeatures(){
+  const leagueId=$('competitionLeagueSelect').value;if(!leagueId)return;
+  const user=await getCurrentUser();if(!user)return;
+  const {data:memberships,error}=await client.from('league_members').select('user_id').eq('league_id',leagueId);
+  const opponentSelect=$('h2hOpponent');opponentSelect.replaceChildren();
+  if(error){opponentSelect.innerHTML='<option value="">Could not load members</option>';message('h2hMessage',error.message,'error');}
+  else{
+    const ids=(memberships||[]).map(x=>x.user_id).filter(id=>id!==user.id);
+    competitionMembers=[];
+    if(ids.length){const {data:profiles}=await client.from('profiles').select('id,display_name').in('id',ids);competitionMembers=ids.map(id=>({id,name:(profiles||[]).find(p=>p.id===id)?.display_name||'League member'}));}
+    const first=document.createElement('option');first.value='';first.textContent=competitionMembers.length?'Choose a league member':'No other members in this league';opponentSelect.appendChild(first);
+    competitionMembers.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name;opponentSelect.appendChild(o);});
+  }
+  await Promise.all([loadHeadToHeadChallenges(leagueId,user.id),loadRuleProposals(leagueId,user.id)]);
+}
+
+async function createHeadToHeadChallenge(){
+  const user=await requireUser();if(!user)return;
+  const leagueId=$('competitionLeagueSelect').value,opponent=$('h2hOpponent').value,matchday=Number($('h2hMatchday').value);
+  if(!leagueId||!opponent){message('h2hMessage','Choose a league and an opponent first.','error');return;}
+  const button=$('h2hCreateButton');button.disabled=true;message('h2hMessage','Sending challenge...');
+  const {error}=await client.from('head_to_head_challenges').insert({league_id:leagueId,challenger_user_id:user.id,opponent_user_id:opponent,season:$('h2hSeason').value,matchday,status:'pending'});
+  button.disabled=false;
+  if(error){message('h2hMessage','Could not send challenge: '+error.message,'error');return;}
+  message('h2hMessage','Challenge sent. The opponent can now accept or decline.','success');
+  await loadHeadToHeadChallenges(leagueId,user.id);
+}
+
+async function loadHeadToHeadChallenges(leagueId,userId){
+  const box=$('h2hChallengeList');box.textContent='Loading challenges...';
+  const {data,error}=await client.from('head_to_head_challenges').select('id,challenger_user_id,opponent_user_id,season,matchday,status,challenger_points,opponent_points,winner_user_id,created_at').eq('league_id',leagueId).or('challenger_user_id.eq.'+userId+',opponent_user_id.eq.'+userId).order('created_at',{ascending:false}).limit(50);
+  if(error){box.textContent='Could not load challenges: '+error.message;return;}
+  if(!data?.length){box.innerHTML='<div class="empty">No challenges in this league yet.</div>';return;}
+  const ids=[...new Set(data.flatMap(x=>[x.challenger_user_id,x.opponent_user_id]))];
+  const {data:profiles}=await client.from('profiles').select('id,display_name').in('id',ids);
+  const name=id=>(profiles||[]).find(p=>p.id===id)?.display_name||'League member';
+  box.replaceChildren();
+  data.forEach(c=>{
+    const card=document.createElement('div');card.className='league-card';
+    const title=document.createElement('strong');title.textContent=name(c.challenger_user_id)+' vs '+name(c.opponent_user_id);
+    const meta=document.createElement('p');meta.className='muted';meta.textContent=c.season+' · Matchday '+c.matchday+' · '+c.status;
+    card.append(title,meta);
+    if(c.status==='completed'){
+      const score=document.createElement('p');score.textContent='Points: '+Number(c.challenger_points||0).toFixed(2)+' – '+Number(c.opponent_points||0).toFixed(2)+(c.winner_user_id?' · Winner: '+name(c.winner_user_id):' · Draw');card.appendChild(score);
+    }
+    if(c.status==='pending'&&c.opponent_user_id===userId){
+      const accept=document.createElement('button');accept.textContent='Accept';accept.addEventListener('click',()=>respondToHeadToHead(c.id,true));
+      const decline=document.createElement('button');decline.textContent='Decline';decline.className='secondary';decline.addEventListener('click',()=>respondToHeadToHead(c.id,false));card.append(accept,decline);
+    }
+    box.appendChild(card);
+  });
+}
+
+async function respondToHeadToHead(challengeId,accept){
+  const leagueId=$('competitionLeagueSelect').value,user=await getCurrentUser();if(!user)return;
+  const {data,error}=await client.rpc('ftg_respond_head_to_head',{p_challenge_id:challengeId,p_accept:accept});
+  if(error){message('h2hMessage','Could not update challenge: '+error.message,'error');return;}
+  message('h2hMessage',accept?'Challenge accepted.':'Challenge declined.','success');
+  await loadHeadToHeadChallenges(leagueId,user.id);
+}
+
+async function createRuleProposal(){
+  const user=await requireUser();if(!user)return;
+  const leagueId=$('competitionLeagueSelect').value,title=$('ruleProposalTitle').value.trim(),details=$('ruleProposalDetails').value.trim();
+  if(!leagueId||!title||!details){message('ruleProposalMessage','Choose a league and enter a title and description.','error');return;}
+  message('ruleProposalMessage','Submitting proposal...');
+  const {error}=await client.from('league_rule_proposals').insert({league_id:leagueId,proposer_user_id:user.id,title,details,proposed_rules:{description:details},status:'open'});
+  if(error){message('ruleProposalMessage','Could not submit proposal: '+error.message,'error');return;}
+  $('ruleProposalTitle').value='';$('ruleProposalDetails').value='';message('ruleProposalMessage','Proposal submitted. League members can now vote.','success');
+  await loadRuleProposals(leagueId,user.id);
+}
+
+async function loadRuleProposals(leagueId,userId){
+  const box=$('ruleProposalList');box.textContent='Loading proposals...';
+  const {data,error}=await client.from('league_rule_proposals').select('id,title,details,status,effective_matchday,created_at,proposer_user_id,closes_at').eq('league_id',leagueId).order('created_at',{ascending:false}).limit(30);
+  if(error){box.textContent='Could not load proposals: '+error.message;return;}
+  if(!data?.length){box.innerHTML='<div class="empty">No rule proposals yet.</div>';return;}
+  box.replaceChildren();
+  for(const proposal of data){
+    const card=document.createElement('div');card.className='league-card';
+    const title=document.createElement('strong');title.textContent=proposal.title;
+    const details=document.createElement('p');details.className='muted';details.textContent=proposal.details||'';
+    const status=document.createElement('p');status.textContent='Status: '+proposal.status+(proposal.effective_matchday?' · Proposed effective matchday: '+proposal.effective_matchday:'');
+    card.append(title,details,status);
+    if(proposal.status==='open'&&(!proposal.closes_at||new Date(proposal.closes_at)>new Date())){
+      const voteRow=document.createElement('div');voteRow.className='grid';
+      const yes=document.createElement('button');yes.textContent='Approve';yes.addEventListener('click',()=>submitRuleVote(proposal.id,true));
+      const no=document.createElement('button');no.textContent='Do not approve';no.className='secondary';no.addEventListener('click',()=>submitRuleVote(proposal.id,false));
+      voteRow.append(yes,no);card.appendChild(voteRow);
+    }
+    box.appendChild(card);
+  }
+}
+
+async function submitRuleVote(proposalId,approve){
+  const leagueId=$('competitionLeagueSelect').value,user=await getCurrentUser();if(!user)return;
+  const {data,error}=await client.rpc('ftg_submit_rule_vote',{p_proposal_id:proposalId,p_approve:approve});
+  if(error){message('ruleProposalMessage','Could not submit vote: '+error.message,'error');return;}
+  message('ruleProposalMessage','Vote recorded. Proposal result: '+data+'.','success');
+  await loadRuleProposals(leagueId,user.id);
+}
 
 async function showFixtures(){if(!await requireUser())return;showPage('fixturesPage');await loadFixtures();}
 async function loadFixtures(){const box=$('fixturesList');box.textContent='Loading fixtures...';const {data,error}=await client.from('fixtures').select('home_team,away_team,kickoff_at,status,home_goals,away_goals,matchday').order('kickoff_at');if(error){box.textContent=error.message;return;}box.replaceChildren();if(!data?.length){box.innerHTML='<div class="empty">No fixtures are available.</div>';return;}data.forEach(f=>{const card=document.createElement('div');card.className='match-card';const head=document.createElement('div');head.className='match-head';const home=document.createElement('div');home.className='team';home.textContent=f.home_team;const score=document.createElement('span');score.className='pill';score.textContent=f.home_goals!==null&&f.away_goals!==null?f.home_goals+' - '+f.away_goals:'VS';const away=document.createElement('div');away.className='team';away.textContent=f.away_team;head.append(home,score,away);const meta=document.createElement('div');meta.className='match-meta';meta.textContent='Matchday '+f.matchday+' · '+formatKickoff(f.kickoff_at)+' · '+f.status;card.append(head,meta);box.appendChild(card);});}
