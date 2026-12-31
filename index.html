@@ -295,46 +295,83 @@ async function requestPrivateLeagueJoin(){
 async function editLeague(league){if(!currentLeagueIsAdmin)return alert('Only the league administrator can edit settings.');const name=prompt('League name:',league.name);if(name===null)return;if(!name.trim())return alert('League name cannot be empty.');const type=prompt('League type: season or matchday',league.league_type);if(type===null)return;const cleanType=type.trim().toLowerCase();if(!['season','matchday'].includes(cleanType))return alert('Use season or matchday.');const privacy=prompt('Privacy: public or private',league.is_private?'private':'public');if(privacy===null)return;const cleanPrivacy=privacy.trim().toLowerCase();if(!['public','private'].includes(cleanPrivacy))return alert('Use public or private.');const {error}=await client.from('leagues').update({name:name.trim(),league_type:cleanType,is_private:cleanPrivacy==='private'}).eq('id',league.id);if(error){alert('Could not update league: '+error.message);return;}await openLeague(league.id);}
 
 async function loadLeaguePredictions(leagueId){
-  const select=$('leaguePredictionsMatchday'),panel=$('leaguePredictionsPanel'),status=$('leaguePredictionsStatus');
+  const select=$('leaguePredictionsMatchday'),panel=$('leaguePredictionsPanel'),status=$('leaguePredictionsStatus'),refresh=$('refreshLeaguePredictions');
   panel.textContent='Loading matchdays...';status.textContent='';select.replaceChildren();
-  const {data:fixtures,error:fixtureError}=await client.from('fixtures').select('id,season,matchday,home_team,away_team,kickoff_at,status').eq('season','2026/27').not('matchday','is',null).order('matchday').order('kickoff_at');
-  if(fixtureError){panel.textContent='Could not load fixtures: '+fixtureError.message;return;}
-  const groups=new Map();(fixtures||[]).forEach(f=>{const key=String(f.matchday);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(f);});
-  const days=[...groups.keys()].sort((a,b)=>Number(a)-Number(b));
-  if(!days.length){panel.textContent='No matchdays are available.';return;}
-  days.forEach(day=>{const option=document.createElement('option');option.value=day;option.textContent='Matchday '+day;select.appendChild(option);});
-  const now=Date.now();let defaultDay=days[0];
-  for(const day of days){const eligible=groups.get(day).filter(f=>!['postponed','abandoned'].includes(String(f.status||'').toLowerCase())&&f.kickoff_at);if(eligible.length&&Math.min(...eligible.map(f=>new Date(f.kickoff_at).getTime()))<=now)defaultDay=day;}
-  select.value=defaultDay;
+  refresh.disabled=true;
+  const {data:fixtures,error:fixtureError}=await client.from('fixtures')
+    .select('id,season,matchday,home_team,away_team,kickoff_at,status')
+    .not('matchday','is',null).order('season').order('matchday').order('kickoff_at');
+  if(fixtureError){panel.textContent='Could not load fixtures: '+fixtureError.message;refresh.disabled=false;return;}
+  const groups=new Map();
+  (fixtures||[]).forEach(f=>{
+    const season=String(f.season||'Unknown season'),day=String(f.matchday),key=season+'|'+day;
+    if(!groups.has(key))groups.set(key,{season,day,fixtures:[]});
+    groups.get(key).fixtures.push(f);
+  });
+  const entries=[...groups.entries()].sort((a,b)=>a[1].season.localeCompare(b[1].season)||Number(a[1].day)-Number(b[1].day));
+  if(!entries.length){panel.textContent='No matchdays are available.';refresh.disabled=false;return;}
+  entries.forEach(([key,g])=>{
+    const option=document.createElement('option');option.value=key;
+    option.textContent=g.season+' · Matchday '+g.day;select.appendChild(option);
+  });
+  const kickoffFor=g=>g.fixtures.filter(f=>!['postponed','abandoned'].includes(String(f.status||'').toLowerCase()))
+    .map(f=>Date.parse(f.kickoff_at||'')).filter(Number.isFinite);
+  const now=Date.now();let defaultKey=entries[0][0];
+  for(const [key,g] of entries){const times=kickoffFor(g);if(times.length&&Math.min(...times)<=now)defaultKey=key;}
+  const season2026=entries.find(([key,g])=>g.season==='2026/27');
+  if(season2026)defaultKey=season2026[0];
+  select.value=defaultKey;
+  let renderToken=0;
   const render=async()=>{
-    const day=select.value,dayFixtures=groups.get(day)||[];panel.replaceChildren();status.textContent='';
-    const eligible=dayFixtures.filter(f=>!['postponed','abandoned'].includes(String(f.status||'').toLowerCase())&&f.kickoff_at);
-    if(!eligible.length){panel.textContent='This matchday has no eligible kickoff yet.';return;}
-    const firstKickoff=Math.min(...eligible.map(f=>new Date(f.kickoff_at).getTime()));
-    if(!Number.isFinite(firstKickoff)){panel.textContent='The first kickoff time is not available.';return;}
-    if(Date.now()<firstKickoff){const locked=document.createElement('div');locked.className='empty';locked.textContent='🔒 Predictions are hidden until the first match kicks off on '+formatKickoff(new Date(firstKickoff).toISOString())+'.';panel.appendChild(locked);return;}
+    const token=++renderToken,key=select.value,g=groups.get(key);
+    panel.replaceChildren();status.textContent='';
+    if(!g){panel.textContent='Select a valid matchday.';return;}
+    const dayFixtures=g.fixtures;
+    const times=kickoffFor(g);
+    if(!times.length){panel.textContent='This matchday has no eligible kickoff time.';return;}
+    const firstKickoff=Math.min(...times);
+    if(Date.now()<firstKickoff){
+      const locked=document.createElement('div');locked.className='empty';
+      locked.textContent='🔒 Predictions are hidden until the first eligible match kicks off on '+formatKickoff(new Date(firstKickoff).toISOString())+'.';
+      panel.appendChild(locked);return;
+    }
+    status.textContent='Loading revealed predictions...';
     const {data:members,error:memberError}=await client.rpc('get_league_member_profiles',{p_league_id:leagueId});
-    if(memberError){panel.textContent='Could not load league members: '+memberError.message;return;}
-    const sorted=(members||[]).slice().sort((a,b)=>String(a.display_name||'League member').localeCompare(String(b.display_name||'League member')));
-    const ids=dayFixtures.map(f=>f.id);
-    const {data:predictions,error:predictionError}=await client.from('predictions').select('fixture_id,user_id,predicted_home_goals,predicted_away_goals').in('fixture_id',ids);
-    if(predictionError){panel.textContent='Could not load predictions: '+predictionError.message;return;}
-    const byKey=new Map((predictions||[]).map(p=>[p.fixture_id+'|'+p.user_id,p]));
-    const intro=document.createElement('p');intro.className='status success';intro.textContent='Predictions revealed · '+sorted.length+' league members';panel.appendChild(intro);
+    if(token!==renderToken)return;
+    if(memberError){status.textContent='';panel.textContent='Could not load league members: '+memberError.message;return;}
+    const sorted=(members||[]).filter(m=>m.member_id).slice().sort((a,b)=>String(a.display_name||'League member').localeCompare(String(b.display_name||'League member')));
+    if(!sorted.length){status.textContent='';panel.textContent='No current league members were returned.';return;}
+    const ids=dayFixtures.map(f=>f.id).filter(Boolean),memberIds=new Set(sorted.map(m=>String(m.member_id)));
+    let predictions=[];
+    if(ids.length){
+      const {data,error:predictionError}=await client.from('predictions')
+        .select('fixture_id,user_id,predicted_home_goals,predicted_away_goals').in('fixture_id',ids);
+      if(token!==renderToken)return;
+      if(predictionError){status.textContent='';panel.textContent='Could not load predictions: '+predictionError.message;return;}
+      predictions=(predictions||[]).filter(p=>memberIds.has(String(p.user_id)));
+    }
+    const byKey=new Map(predictions.map(p=>[String(p.fixture_id)+'|'+String(p.user_id),p]));
+    status.textContent='Predictions revealed · '+sorted.length+' league members';
     dayFixtures.forEach(f=>{
       const section=document.createElement('div');section.className='match-card';
       const heading=document.createElement('h3');heading.textContent=f.home_team+' vs '+f.away_team;section.appendChild(heading);
-      const meta=document.createElement('p');meta.className='muted';meta.textContent=formatKickoff(f.kickoff_at);section.appendChild(meta);
+      const meta=document.createElement('p');meta.className='muted';meta.textContent=f.kickoff_at?formatKickoff(f.kickoff_at):'Kickoff time unavailable';section.appendChild(meta);
       const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table');
-      const thead=document.createElement('thead'),headRow=document.createElement('tr');['League member','Prediction'].forEach(label=>{const th=document.createElement('th');th.textContent=label;headRow.appendChild(th);});thead.appendChild(headRow);table.appendChild(thead);
-      const tbody=document.createElement('tbody');
-      sorted.forEach(member=>{const row=document.createElement('tr');const name=document.createElement('td');name.textContent=member.display_name||'League member';name.className='player';const score=document.createElement('td');const pred=byKey.get(f.id+'|'+member.member_id);score.textContent=pred?pred.predicted_home_goals+' - '+pred.predicted_away_goals:'Not submitted';row.append(name,score);tbody.appendChild(row);});
+      const thead=document.createElement('thead'),headRow=document.createElement('tr');
+      ['League member','Prediction'].forEach(label=>{const th=document.createElement('th');th.textContent=label;headRow.appendChild(th);});
+      thead.appendChild(headRow);table.appendChild(thead);const tbody=document.createElement('tbody');
+      sorted.forEach(member=>{
+        const row=document.createElement('tr'),name=document.createElement('td'),score=document.createElement('td');
+        name.textContent=member.display_name||'League member';name.className='player';
+        const pred=byKey.get(String(f.id)+'|'+String(member.member_id));
+        score.textContent=pred?pred.predicted_home_goals+' - '+pred.predicted_away_goals:'Not submitted';
+        row.append(name,score);tbody.appendChild(row);
+      });
       table.appendChild(tbody);wrap.appendChild(table);section.appendChild(wrap);panel.appendChild(section);
     });
   };
-  select.onchange=render;$('refreshLeaguePredictions').onclick=render;await render();
+  select.onchange=render;refresh.onclick=render;refresh.disabled=false;await render();
 }
-
 async function loadLeagueLeaderboard(leagueId){const box=$('leagueLeaderboard');box.textContent='Loading league table...';const {data,error}=await client.rpc('get_league_prediction_leaderboard',{p_league_id:leagueId});if(error){box.textContent='Could not load leaderboard: '+error.message;return;}box.replaceChildren();const heading=document.createElement('h2');heading.textContent='League Table';box.appendChild(heading);if(!data?.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No players in this league yet.';box.appendChild(empty);return;}const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table');const thead=document.createElement('thead');const tr=document.createElement('tr');['Position','Player','Points','Exact scores','Correct results'].forEach(t=>{const th=document.createElement('th');th.textContent=t;tr.appendChild(th);});thead.appendChild(tr);table.appendChild(thead);const tbody=document.createElement('tbody');data.forEach(player=>{const row=document.createElement('tr');const rank=Number(player.league_rank);if(rank===1)row.className='leader';const vals=[rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':rank,player.display_name||'Player',Number(player.total_points||0)+' pts',player.exact_scores||0,player.correct_results||0];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1)td.className='player';row.appendChild(td);});tbody.appendChild(row);});table.appendChild(tbody);wrap.appendChild(table);box.appendChild(wrap);const note=document.createElement('p');note.className='muted';note.textContent='Standings use the league scoring data currently recorded in Supabase.';box.appendChild(note);}
 
 async function loadJoinRequests(leagueId){const section=$('joinRequestsSection'),box=$('joinRequestsList');if(!currentLeagueIsAdmin){section.classList.add('hidden');return;}section.classList.remove('hidden');box.textContent='Loading requests...';const {data:requests,error}=await client.from('league_join_requests').select('id,user_id,requested_at').eq('league_id',leagueId).eq('status','pending').order('requested_at');if(error){box.textContent=error.message;return;}box.replaceChildren();if(!requests?.length){box.textContent='There are no pending requests.';return;}requests.forEach(request=>{const card=document.createElement('div');card.className='league-card';const label=document.createElement('p');label.textContent='Member request · '+new Date(request.requested_at).toLocaleString();const approve=document.createElement('button');approve.textContent='Approve';approve.addEventListener('click',()=>reviewJoinRequest(request,'approved',leagueId));const reject=document.createElement('button');reject.textContent='Reject';reject.className='secondary';reject.addEventListener('click',()=>reviewJoinRequest(request,'rejected',leagueId));card.append(label,approve,reject);box.appendChild(card);});}
