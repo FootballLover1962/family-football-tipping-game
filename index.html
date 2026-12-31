@@ -33,6 +33,25 @@
     .bottom-nav button:focus,.bottom-nav button:hover{background:var(--panel2);color:var(--green)}
     .nav-icon{font-size:22px;line-height:1.1;color:var(--green)}
     .profile-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .league-scoreboard-card{border:1px solid #28543a;background:linear-gradient(180deg,#102219,#0b160f)}
+    #leagueLeaderboard h2{margin-top:0}
+    #leagueLeaderboard .table-wrap{margin-top:10px}
+    #leagueLeaderboard th:nth-child(3),#leagueLeaderboard td:nth-child(3){background:rgba(53,208,127,.13);color:#72e5a5;font-weight:850}
+    #leagueLeaderboard tr.leader td:nth-child(3){background:rgba(53,208,127,.24);color:#b4ffd0}
+
+    /* League comparison: all members' points stay visible above match predictions */
+    .league-member-score-strip{display:flex;gap:9px;overflow-x:auto;padding:5px 1px 12px;margin:8px 0 12px;scroll-snap-type:x proximity}
+    .league-member-score{flex:0 0 118px;min-width:118px;background:#102219;border:1px solid #28543a;border-radius:12px;padding:10px;scroll-snap-align:start}
+    .league-member-score.current{border:2px solid var(--green);background:rgba(53,208,127,.13)}
+    .league-member-score .member-name{display:block;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+    .league-member-score .member-points{display:block;color:var(--green);font-size:23px;font-weight:900;line-height:1.2;margin-top:5px}
+    .league-member-score small{font-size:10px;color:var(--muted)}
+    #leaguePredictionsPanel .match-card{padding:12px}
+    #leaguePredictionsPanel table{min-width:0;width:100%;background:transparent}
+    #leaguePredictionsPanel th{background:transparent;color:var(--muted);border-bottom:1px solid var(--line);font-size:12px;padding:9px 7px}
+    #leaguePredictionsPanel td{padding:11px 7px;border-bottom:1px solid var(--line)}
+    #leaguePredictionsPanel td:last-child{font-weight:850;color:var(--green)}
+
     .fantasyLeaderboardPanel,.match-card{scroll-margin-bottom:90px}
     .table-wrap{border-radius:14px;box-shadow:0 6px 20px #0002}
     #fantasyLeaderboardPanel .table-wrap{border:0;overflow:visible}
@@ -114,16 +133,17 @@
     <section id="leagueDetailPage" class="page">
       <div class="card"><button class="secondary" onclick="showLeagues()">← Back to My Leagues</button><div class="eyebrow">LEAGUE CENTRE</div><h2 id="leagueTitle">League</h2><p id="leagueRole" class="muted"></p><div id="leagueAdminControls"></div></div>
       <div id="joinRequestsSection" class="card hidden"><h3>Pending join requests</h3><div id="joinRequestsList"></div></div>
+      <div class="card league-scoreboard-card"><div id="leagueLeaderboard"><p class="muted">Loading league scores...</p></div></div>
       <div class="card" id="leaguePredictionsCard">
-        <div class="split"><h2>League Predictions</h2><span class="pill">Private until kickoff</span></div>
-        <p class="muted">See predictions from members of this league. All matchday predictions become visible after the first eligible fixture kicks off.</p>
+        <div class="split"><h2>Compare League Predictions</h2><span class="pill">Private until kickoff</span></div>
+        <p class="muted">League members and their points appear first. Match predictions are shown underneath once the first eligible fixture kicks off.</p>
+        <div id="leagueMemberScoreStrip" class="league-member-score-strip" aria-label="League members and points"></div>
         <label for="leaguePredictionsMatchday">Select matchday</label>
         <select id="leaguePredictionsMatchday"></select>
         <button class="secondary" id="refreshLeaguePredictions" type="button">Refresh Predictions</button>
         <p id="leaguePredictionsStatus" class="status" aria-live="polite"></p>
         <div id="leaguePredictionsPanel" class="muted">Loading matchdays...</div>
       </div>
-      <div class="card"><div id="leagueLeaderboard"><p class="muted">Loading league table...</p></div></div>
     </section>
 
     <section id="publicLeaguesPage" class="page card"><h2>Public Leagues</h2><p class="muted">Join a public league and compete using your existing predictions.</p><div id="publicLeaguesList">Loading public leagues...</div><button class="secondary" onclick="showDashboard()">Back to Dashboard</button></section>
@@ -330,6 +350,21 @@ async function loadLeaguePredictions(leagueId){
     const times=kickoffFor(g);
     if(!times.length){panel.textContent='This matchday has no eligible kickoff time.';return;}
     const firstKickoff=Math.min(...times);
+    const scoreStrip=$('leagueMemberScoreStrip');
+    scoreStrip.replaceChildren();
+    const {data:scoreRows,error:scoreError}=await client.rpc('get_league_prediction_leaderboard',{p_league_id:leagueId});
+    if(token!==renderToken)return;
+    if(scoreError){status.textContent='Could not load member scores: '+scoreError.message;return;}
+    const scores=(scoreRows||[]).slice().sort((a,b)=>Number(a.league_rank||999)-Number(b.league_rank||999));
+    const currentUserId=(await getCurrentUser())?.id;
+    scores.forEach(player=>{
+      const card=document.createElement('div');card.className='league-member-score'+(String(player.member_id||player.user_id||'')===String(currentUserId||'')?' current':'');
+      const name=document.createElement('span');name.className='member-name';name.textContent=player.display_name||'League member';
+      const points=document.createElement('strong');points.className='member-points';points.textContent=Number(player.total_points||0);
+      const caption=document.createElement('small');caption.textContent='league points';
+      card.append(name,points,caption);scoreStrip.appendChild(card);
+    });
+    if(!scores.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No member scores are available yet.';scoreStrip.appendChild(empty);}
     if(Date.now()<firstKickoff){
       const locked=document.createElement('div');locked.className='empty';
       locked.textContent='🔒 Predictions are hidden until the first eligible match kicks off on '+formatKickoff(new Date(firstKickoff).toISOString())+'.';
