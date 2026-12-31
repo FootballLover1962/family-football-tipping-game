@@ -41,7 +41,18 @@
 
     /* League comparison: all members' points stay visible above match predictions */
     .league-member-score-strip{display:flex;gap:9px;overflow-x:auto;padding:5px 1px 12px;margin:8px 0 12px;scroll-snap-type:x proximity}
-    .league-member-score{flex:0 0 118px;min-width:118px;background:#102219;border:1px solid #28543a;border-radius:12px;padding:10px;scroll-snap-align:start}
+    .league-member-score{flex:0 0 118px;min-width:118px;background:#102219;border:1px solid #28543a;border-radius:12px;padding:10px;scroll-snap-align:start;cursor:pointer;text-align:left;margin:0;min-height:74px;color:var(--text)}
+    .league-member-score.selected{outline:2px solid var(--green);background:rgba(53,208,127,.18)}
+    .comparison-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+    .comparison-heading h2{margin:0;color:var(--text)}
+    .comparison-summary{font-size:14px;color:var(--muted);font-weight:700}
+    .comparison-table{min-width:520px;width:100%;border-collapse:collapse;background:transparent}
+    .comparison-table th{background:transparent;color:var(--muted);border-bottom:1px solid var(--line);font-size:13px;padding:12px 9px}
+    .comparison-table td{padding:14px 9px;border-bottom:1px solid var(--line);font-size:14px}
+    .comparison-table td:first-child{text-align:left;white-space:normal;min-width:150px;font-weight:700}
+    .comparison-table .mine,.comparison-table .theirs{font-weight:850;color:var(--green)}
+    .comparison-table .mine{background:rgba(53,208,127,.13)}
+    .comparison-table .points{font-weight:900;color:var(--green)}
     .league-member-score.current{border:2px solid var(--green);background:rgba(53,208,127,.13)}
     .league-member-score .member-name{display:block;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
     .league-member-score .member-points{display:block;color:var(--green);font-size:23px;font-weight:900;line-height:1.2;margin-top:5px}
@@ -135,8 +146,8 @@
       <div id="joinRequestsSection" class="card hidden"><h3>Pending join requests</h3><div id="joinRequestsList"></div></div>
       <div class="card league-scoreboard-card"><div id="leagueLeaderboard"><p class="muted">Loading league scores...</p></div></div>
       <div class="card" id="leaguePredictionsCard">
-        <div class="split"><h2>Compare League Predictions</h2><span class="pill">Private until kickoff</span></div>
-        <p class="muted">League members and their points appear first. Match predictions are shown underneath once the first eligible fixture kicks off.</p>
+        <div class="split"><h2>League Predictions</h2><span class="pill">Private until kickoff</span></div>
+        <p class="muted">Select a league member above to compare predictions match by match.</p>
         <div id="leagueMemberScoreStrip" class="league-member-score-strip" aria-label="League members and points"></div>
         <label for="leaguePredictionsMatchday">Select matchday</label>
         <select id="leaguePredictionsMatchday"></select>
@@ -315,95 +326,69 @@ async function requestPrivateLeagueJoin(){
 async function editLeague(league){if(!currentLeagueIsAdmin)return alert('Only the league administrator can edit settings.');const name=prompt('League name:',league.name);if(name===null)return;if(!name.trim())return alert('League name cannot be empty.');const type=prompt('League type: season or matchday',league.league_type);if(type===null)return;const cleanType=type.trim().toLowerCase();if(!['season','matchday'].includes(cleanType))return alert('Use season or matchday.');const privacy=prompt('Privacy: public or private',league.is_private?'private':'public');if(privacy===null)return;const cleanPrivacy=privacy.trim().toLowerCase();if(!['public','private'].includes(cleanPrivacy))return alert('Use public or private.');const {error}=await client.from('leagues').update({name:name.trim(),league_type:cleanType,is_private:cleanPrivacy==='private'}).eq('id',league.id);if(error){alert('Could not update league: '+error.message);return;}await openLeague(league.id);}
 
 async function loadLeaguePredictions(leagueId){
-  const select=$('leaguePredictionsMatchday'),panel=$('leaguePredictionsPanel'),status=$('leaguePredictionsStatus'),refresh=$('refreshLeaguePredictions');
-  panel.textContent='Loading matchdays...';status.textContent='';select.replaceChildren();
-  refresh.disabled=true;
-  const {data:fixtures,error:fixtureError}=await client.from('fixtures')
-    .select('id,season,matchday,home_team,away_team,kickoff_at,status')
-    .not('matchday','is',null).order('season').order('matchday').order('kickoff_at');
+  const select=$('leaguePredictionsMatchday'),panel=$('leaguePredictionsPanel'),status=$('leaguePredictionsStatus'),refresh=$('refreshLeaguePredictions'),scoreStrip=$('leagueMemberScoreStrip');
+  panel.textContent='Loading matchdays...';status.textContent='';select.replaceChildren();scoreStrip.replaceChildren();refresh.disabled=true;
+  const {data:fixtures,error:fixtureError}=await client.from('fixtures').select('id,season,matchday,home_team,away_team,kickoff_at,status,home_goals,away_goals').not('matchday','is',null).order('season').order('matchday').order('kickoff_at');
   if(fixtureError){panel.textContent='Could not load fixtures: '+fixtureError.message;refresh.disabled=false;return;}
-  const groups=new Map();
-  (fixtures||[]).forEach(f=>{
-    const season=String(f.season||'Unknown season'),day=String(f.matchday),key=season+'|'+day;
-    if(!groups.has(key))groups.set(key,{season,day,fixtures:[]});
-    groups.get(key).fixtures.push(f);
-  });
+  const groups=new Map();(fixtures||[]).forEach(f=>{const season=String(f.season||'Unknown season'),day=String(f.matchday),key=season+'|'+day;if(!groups.has(key))groups.set(key,{season,day,fixtures:[]});groups.get(key).fixtures.push(f);});
   const entries=[...groups.entries()].sort((a,b)=>a[1].season.localeCompare(b[1].season)||Number(a[1].day)-Number(b[1].day));
   if(!entries.length){panel.textContent='No matchdays are available.';refresh.disabled=false;return;}
-  entries.forEach(([key,g])=>{
-    const option=document.createElement('option');option.value=key;
-    option.textContent=g.season+' · Matchday '+g.day;select.appendChild(option);
-  });
-  const kickoffFor=g=>g.fixtures.filter(f=>!['postponed','abandoned'].includes(String(f.status||'').toLowerCase()))
-    .map(f=>Date.parse(f.kickoff_at||'')).filter(Number.isFinite);
-  const now=Date.now();let defaultKey=entries[0][0];
-  for(const [key,g] of entries){const times=kickoffFor(g);if(times.length&&Math.min(...times)<=now)defaultKey=key;}
-  const season2026=entries.find(([key,g])=>g.season==='2026/27');
-  if(season2026)defaultKey=season2026[0];
-  select.value=defaultKey;
-  let renderToken=0;
+  entries.forEach(([key,g])=>{const option=document.createElement('option');option.value=key;option.textContent=g.season+' · Matchday '+g.day;select.appendChild(option);});
+  const kickoffFor=g=>g.fixtures.filter(f=>!['postponed','abandoned'].includes(String(f.status||'').toLowerCase())).map(f=>Date.parse(f.kickoff_at||'')).filter(Number.isFinite);
+  const now=Date.now();let defaultKey=entries[0][0];for(const [key,g] of entries){const times=kickoffFor(g);if(times.length&&Math.min(...times)<=now)defaultKey=key;}const season2026=entries.find(([key,g])=>g.season==='2026/27');if(season2026)defaultKey=season2026[0];select.value=defaultKey;
+  let renderToken=0,selectedMemberId=null,scoreRowsCache=[],memberCache=[];
+  const pointsFor=(prediction,fixture)=>{
+    if(!prediction||fixture.home_goals===null||fixture.away_goals===null||String(fixture.status||'').toLowerCase()!=='finished')return '—';
+    const ph=Number(prediction.predicted_home_goals),pa=Number(prediction.predicted_away_goals),ah=Number(fixture.home_goals),aa=Number(fixture.away_goals);
+    if(ph===ah&&pa===aa)return 3;
+    const predictedOutcome=Math.sign(ph-pa),actualOutcome=Math.sign(ah-aa);
+    if(predictedOutcome===actualOutcome&&predictedOutcome!==0&&Math.abs(ph-pa)===Math.abs(ah-aa))return 2;
+    if(predictedOutcome===actualOutcome)return 1;
+    return 0;
+  };
   const render=async()=>{
-    const token=++renderToken,key=select.value,g=groups.get(key);
-    panel.replaceChildren();status.textContent='';
+    const token=++renderToken,key=select.value,g=groups.get(key);panel.replaceChildren();status.textContent='';
     if(!g){panel.textContent='Select a valid matchday.';return;}
-    const dayFixtures=g.fixtures;
-    const times=kickoffFor(g);
-    if(!times.length){panel.textContent='This matchday has no eligible kickoff time.';return;}
-    const firstKickoff=Math.min(...times);
-    const scoreStrip=$('leagueMemberScoreStrip');
-    scoreStrip.replaceChildren();
-    const {data:scoreRows,error:scoreError}=await client.rpc('get_league_prediction_leaderboard',{p_league_id:leagueId});
-    if(token!==renderToken)return;
+    const times=kickoffFor(g);if(!times.length){panel.textContent='This matchday has no eligible kickoff time.';return;}const firstKickoff=Math.min(...times);
+    const {data:scoreRows,error:scoreError}=await client.rpc('get_league_prediction_leaderboard',{p_league_id:leagueId});if(token!==renderToken)return;
     if(scoreError){status.textContent='Could not load member scores: '+scoreError.message;return;}
-    const scores=(scoreRows||[]).slice().sort((a,b)=>Number(a.league_rank||999)-Number(b.league_rank||999));
-    const currentUserId=(await getCurrentUser())?.id;
-    scores.forEach(player=>{
-      const card=document.createElement('div');card.className='league-member-score'+(String(player.member_id||player.user_id||'')===String(currentUserId||'')?' current':'');
-      const name=document.createElement('span');name.className='member-name';name.textContent=player.display_name||'League member';
+    scoreRowsCache=(scoreRows||[]).slice().sort((a,b)=>Number(a.league_rank||999)-Number(b.league_rank||999));
+    const currentUserId=(await getCurrentUser())?.id;if(token!==renderToken)return;
+    if(!selectedMemberId||!scoreRowsCache.some(p=>String(p.member_id||p.user_id)===String(selectedMemberId))||String(selectedMemberId)===String(currentUserId)){
+      const firstOther=scoreRowsCache.find(p=>String(p.member_id||p.user_id)!==String(currentUserId));selectedMemberId=firstOther?String(firstOther.member_id||firstOther.user_id):null;
+    }
+    scoreStrip.replaceChildren();
+    scoreRowsCache.forEach(player=>{
+      const id=String(player.member_id||player.user_id||''),isMe=id===String(currentUserId||'');
+      const card=document.createElement('button');card.type='button';card.className='league-member-score'+(isMe?' current':'')+(id===String(selectedMemberId)?' selected':'');
+      const name=document.createElement('span');name.className='member-name';name.textContent=(player.display_name||'League member')+(isMe?' · You':'');
       const points=document.createElement('strong');points.className='member-points';points.textContent=Number(player.total_points||0);
-      const caption=document.createElement('small');caption.textContent='league points';
-      card.append(name,points,caption);scoreStrip.appendChild(card);
+      const caption=document.createElement('small');caption.textContent='league points'+(isMe?'':' · Compare');card.append(name,points,caption);
+      card.disabled=isMe;card.addEventListener('click',()=>{selectedMemberId=id;render();});scoreStrip.appendChild(card);
     });
-    if(!scores.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No member scores are available yet.';scoreStrip.appendChild(empty);}
-    if(Date.now()<firstKickoff){
-      const locked=document.createElement('div');locked.className='empty';
-      locked.textContent='🔒 Predictions are hidden until the first eligible match kicks off on '+formatKickoff(new Date(firstKickoff).toISOString())+'.';
-      panel.appendChild(locked);return;
-    }
-    status.textContent='Loading revealed predictions...';
-    const {data:members,error:memberError}=await client.rpc('get_league_member_profiles',{p_league_id:leagueId});
-    if(token!==renderToken)return;
-    if(memberError){status.textContent='';panel.textContent='Could not load league members: '+memberError.message;return;}
-    const sorted=(members||[]).filter(m=>m.member_id).slice().sort((a,b)=>String(a.display_name||'League member').localeCompare(String(b.display_name||'League member')));
-    if(!sorted.length){status.textContent='';panel.textContent='No current league members were returned.';return;}
-    const ids=dayFixtures.map(f=>f.id).filter(Boolean),memberIds=new Set(sorted.map(m=>String(m.member_id)));
-    let predictions=[];
-    if(ids.length){
-      const {data,error:predictionError}=await client.from('predictions')
-        .select('fixture_id,user_id,predicted_home_goals,predicted_away_goals').in('fixture_id',ids);
-      if(token!==renderToken)return;
-      if(predictionError){status.textContent='';panel.textContent='Could not load predictions: '+predictionError.message;return;}
-      predictions=(predictions||[]).filter(p=>memberIds.has(String(p.user_id)));
-    }
+    if(!scoreRowsCache.length){panel.textContent='No league members are available.';return;}
+    if(Date.now()<firstKickoff){const locked=document.createElement('div');locked.className='empty';locked.textContent='🔒 Predictions are hidden until the first eligible match kicks off on '+formatKickoff(new Date(firstKickoff).toISOString())+'.';panel.appendChild(locked);return;}
+    const {data:members,error:memberError}=await client.rpc('get_league_member_profiles',{p_league_id:leagueId});if(token!==renderToken)return;
+    if(memberError){panel.textContent='Could not load league members: '+memberError.message;return;}
+    memberCache=(members||[]).filter(m=>m.member_id);const ids=g.fixtures.map(f=>f.id).filter(Boolean);let predictions=[];
+    if(ids.length){const {data,error:predictionError}=await client.from('predictions').select('fixture_id,user_id,predicted_home_goals,predicted_away_goals').in('fixture_id',ids);if(token!==renderToken)return;if(predictionError){panel.textContent='Could not load predictions: '+predictionError.message;return;}const allowed=new Set(memberCache.map(m=>String(m.member_id)));predictions=(predictions||[]).filter(p=>allowed.has(String(p.user_id)));}
     const byKey=new Map(predictions.map(p=>[String(p.fixture_id)+'|'+String(p.user_id),p]));
-    status.textContent='Predictions revealed · '+sorted.length+' league members';
-    dayFixtures.forEach(f=>{
-      const section=document.createElement('div');section.className='match-card';
-      const heading=document.createElement('h3');heading.textContent=f.home_team+' vs '+f.away_team;section.appendChild(heading);
-      const meta=document.createElement('p');meta.className='muted';meta.textContent=f.kickoff_at?formatKickoff(f.kickoff_at):'Kickoff time unavailable';section.appendChild(meta);
-      const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table');
-      const thead=document.createElement('thead'),headRow=document.createElement('tr');
-      ['League member','Prediction'].forEach(label=>{const th=document.createElement('th');th.textContent=label;headRow.appendChild(th);});
-      thead.appendChild(headRow);table.appendChild(thead);const tbody=document.createElement('tbody');
-      sorted.forEach(member=>{
-        const row=document.createElement('tr'),name=document.createElement('td'),score=document.createElement('td');
-        name.textContent=member.display_name||'League member';name.className='player';
-        const pred=byKey.get(String(f.id)+'|'+String(member.member_id));
-        score.textContent=pred?pred.predicted_home_goals+' - '+pred.predicted_away_goals:'Not submitted';
-        row.append(name,score);tbody.appendChild(row);
-      });
-      table.appendChild(tbody);wrap.appendChild(table);section.appendChild(wrap);panel.appendChild(section);
+    const me=scoreRowsCache.find(p=>String(p.member_id||p.user_id)===String(currentUserId));
+    const rival=scoreRowsCache.find(p=>String(p.member_id||p.user_id)===String(selectedMemberId));
+    const heading=document.createElement('div');heading.className='comparison-heading';const title=document.createElement('h2');title.textContent='Compare with me';const summary=document.createElement('div');summary.className='comparison-summary';summary.textContent='My points: '+Number(me?.total_points||0)+' · '+(rival?.display_name||'Select a member')+': '+Number(rival?.total_points||0);heading.append(title,summary);panel.appendChild(heading);
+    if(!rival){const empty=document.createElement('div');empty.className='empty';empty.textContent='You need at least one other league member to compare predictions.';panel.appendChild(empty);return;}
+    const wrap=document.createElement('div');wrap.className='table-wrap';const table=document.createElement('table');table.className='comparison-table';const thead=document.createElement('thead'),headRow=document.createElement('tr');['Match','Mine','Theirs','Score','Pts'].forEach(label=>{const th=document.createElement('th');th.textContent=label;headRow.appendChild(th);});thead.appendChild(headRow);table.appendChild(thead);const tbody=document.createElement('tbody');
+    g.fixtures.forEach(f=>{
+      const row=document.createElement('tr'),mine=byKey.get(String(f.id)+'|'+String(currentUserId)),theirs=byKey.get(String(f.id)+'|'+String(selectedMemberId));
+      const match=document.createElement('td');match.textContent=f.home_team+' v '+f.away_team;
+      const mineCell=document.createElement('td');mineCell.className='mine';mineCell.textContent=mine?mine.predicted_home_goals+'–'+mine.predicted_away_goals:'—';
+      const theirsCell=document.createElement('td');theirsCell.className='theirs';theirsCell.textContent=theirs?theirs.predicted_home_goals+'–'+theirs.predicted_away_goals:'—';
+      const result=document.createElement('td');result.textContent=f.home_goals!==null&&f.away_goals!==null?f.home_goals+'–'+f.away_goals:'—';
+      const pts=document.createElement('td');pts.className='points';pts.textContent=String(pointsFor(mine,f));
+      row.append(match,mineCell,theirsCell,result,pts);tbody.appendChild(row);
     });
+    table.appendChild(tbody);wrap.appendChild(table);panel.appendChild(wrap);
+    status.textContent='Predictions revealed · comparing your predictions with '+(rival.display_name||'a league member')+'.';
   };
   select.onchange=render;refresh.onclick=render;refresh.disabled=false;await render();
 }
